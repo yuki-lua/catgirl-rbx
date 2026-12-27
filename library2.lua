@@ -450,6 +450,15 @@ function ui_library.new(options)
 	root.BackgroundTransparency = 1
 	root.Parent = screen_gui
 	self.root = root
+	self.clickgui_visible = true
+
+	local clickgui = Instance.new("Frame")
+	clickgui.Name = "clickgui"
+	clickgui.Size = UDim2.fromScale(1, 1)
+	clickgui.Position = UDim2.fromScale(0, 0)
+	clickgui.BackgroundTransparency = 1
+	clickgui.Parent = root
+	self.clickgui = clickgui
 
 	local ui_scale = Instance.new("UIScale")
 	ui_scale.Parent = root
@@ -690,7 +699,7 @@ function ui_library:_bind_input()
 		if self.destroyed then return end
 		if self.toggle_key and input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode.Name == self.toggle_key then
 			if not user_input_service:GetFocusedTextBox() then
-				self:set_visible(not self.root.Visible)
+				self:set_visible(not self.clickgui_visible)
 			end
 			return
 		end
@@ -754,7 +763,7 @@ end
 
 function ui_library:_start_render()
 	connect(self, run_service.RenderStepped, function(delta_time)
-		if self.destroyed or not self.root.Visible then return end
+		if self.destroyed then return end
 		delta_time = math.min(delta_time, 1 / 30)
 		self.clock += delta_time
 
@@ -770,6 +779,7 @@ function ui_library:_start_render()
 			motion.apply(motion.value, motion.velocity)
 		end
 
+		if self.clickgui_visible then
 		for _, panel in ipairs(self.panels) do
 			local blend = 1 - math.exp(-16 * delta_time)
 			local delta_x = (panel.target_x - panel.x) * blend
@@ -789,6 +799,7 @@ function ui_library:_start_render()
 			if math.abs(delta_y) > 0.05 then
 				panel:layout()
 			end
+		end
 		end
 
 		for _, item in pairs(self.array_items) do
@@ -810,11 +821,28 @@ end
 
 function ui_library:set_visible(visible)
 	if self.destroyed then return end
-	self.root.Visible = visible == true
+	local is_visible = visible == true
+	self.clickgui_visible = is_visible
+	if self.clickgui then
+		self.clickgui.Visible = is_visible
+	end
+	if not is_visible then
+		self.panel_drag = nil
+		self.dragging = nil
+		if self.locked_scroll then
+			self.locked_scroll.ScrollingEnabled = true
+			self.locked_scroll = nil
+		end
+		if self.binding then
+			local prev = self.binding
+			self.binding = nil
+			prev:_redraw_key()
+		end
+	end
 end
 
 function ui_library:toggle_visible()
-	self:set_visible(not self.root.Visible)
+	self:set_visible(not self.clickgui_visible)
 end
 
 function ui_library:create_section(title, options)
@@ -825,9 +853,9 @@ function ui_library:create_section(title, options)
 	local index = #self.panels + 1
 	local column = (index - 1) % 4
 	local row = math.floor((index - 1) / 4)
-	local x = tonumber(options.x) or (155 + column * 263)
-	local y = tonumber(options.y) or (168 - column * 22 + row * 125)
-	local width = math.max(tonumber(options.width) or 246, 246)
+	local x = tonumber(options.x) or (155 + column * 234)
+	local y = tonumber(options.y) or (168 - column * 20 + row * 140)
+	local width = math.max(tonumber(options.width) or 218, 200)
 
 	local panel = setmetatable({
 		ui = self,
@@ -845,10 +873,10 @@ function ui_library:create_section(title, options)
 	}, section_methods)
 
 	for ghost_index = 3, 1, -1 do
-		panel.ghosts[ghost_index] = make_box(self, self.root, x, y, width, 100, self.theme.accent, 0, 10)
+		panel.ghosts[ghost_index] = make_box(self, self.clickgui, x, y, width, 100, self.theme.accent, 0, 10)
 	end
 
-	panel.frame = make_instance(self, "Frame", self.root, x, y, width, 100)
+	panel.frame = make_instance(self, "Frame", self.clickgui, x, y, width, 100)
 	panel.frame.Name = "section_" .. panel.id
 	for _, thickness in ipairs({7.5, 5, 2.5}) do
 		local shade = make_box(self, panel.frame, 0, 3, width, 100, self.theme.shadow, 0, 8)
@@ -859,11 +887,11 @@ function ui_library:create_section(title, options)
 	make_stroke(self, back, self.theme.edge, 1, 1.5)
 	table.insert(panel.backs, back)
 
-	local header = make_box(self, panel.frame, 2, 1, width - 3, 38, self.theme.header, 1, 6)
-	make_box(self, panel.frame, 0, 1, 6, 37, self.theme.accent, 1, 2)
-	draw_text(self, header, title, 15, 11, 15)
+	local header = make_box(self, panel.frame, 2, 1, width - 3, 42, self.theme.header, 1, 6)
+	make_box(self, panel.frame, 0, 1, 6, 41, self.theme.accent, 1, 2)
+	draw_text(self, header, title, 15, 13, 15)
 
-	panel.scroll = make_instance(self, "ScrollingFrame", panel.frame, -4, 42, width + 8, 100)
+	panel.scroll = make_instance(self, "ScrollingFrame", panel.frame, -4, 46, width + 8, 100)
 	panel.scroll.Name = "content_scroll"
 	panel.scroll.ScrollingDirection = Enum.ScrollingDirection.Y
 	panel.scroll.CanvasSize = UDim2.fromOffset(0, 0)
@@ -875,7 +903,7 @@ function ui_library:create_section(title, options)
 	panel.content = make_instance(self, "Frame", panel.scroll, 4, 0, width, 756)
 	panel.content.BackgroundTransparency = 1
 
-	local drag_area_button = make_button(self, panel.frame, 0, 0, width, 40)
+	local drag_area_button = make_button(self, panel.frame, 0, 0, width, 44)
 	connect(self, drag_area_button.InputBegan, function(input)
 		if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
 		self.z_index += 1
@@ -894,25 +922,25 @@ function ui_library:create_section(title, options)
 end
 
 function section_methods:layout()
-	local y = 4
+	local y = 6
 	for _, module in ipairs(self.modules) do
 		set_position(module.row, 10, y)
-		y += 31
+		y += 34
 		local has_controls = #module.controls > 0
 		local open = has_controls and math.max(module.open_motion.value, 0) or 0
 		if module.drawer then
-			set_position(module.drawer, 10, y + 4)
+			set_position(module.drawer, 10, y + 5)
 			set_size(module.drawer, self.width - 20, module.drawer_height * open)
 			module.drawer.Visible = has_controls and open > 0.01
 		end
-		y += has_controls and ((module.drawer_height + 6) * open + 6.5) or 6.5
+		y += has_controls and ((module.drawer_height + 8) * open + 7.5) or 7.5
 	end
 
-	local room = math.max(design_height - (self.y + 46), 120)
+	local room = math.max(design_height - (self.y + 50), 140)
 	local view_height = math.min(y, room)
 	set_size(self.scroll, self.width + 8, view_height)
 	self.scroll.CanvasSize = UDim2.fromOffset(0, round_px(y))
-	self.height = 46 + view_height
+	self.height = 50 + view_height
 	set_size(self.frame, self.width, self.height)
 	for _, background in ipairs(self.backs) do
 		set_size(background, self.width, self.height)
@@ -975,19 +1003,19 @@ function section_methods:create_toggle(options)
 		stored.enabled = module.enabled
 	end
 
-	local row = make_box(ui, self.content, 10, 0, self.width - 20, 31, ui.theme.row, 1, 5)
+	local row = make_box(ui, self.content, 10, 0, self.width - 20, 34, ui.theme.row, 1, 5)
 	module.row = row
 	make_stroke(ui, row, ui.theme.row_edge, 1, 1)
-	local glow = make_box(ui, row, 0, 0, self.width - 20, 31, ui.theme.row_on, 0, 5)
+	local glow = make_box(ui, row, 0, 0, self.width - 20, 34, ui.theme.row_on, 0, 5)
 	local glow_edge = make_stroke(ui, glow, ui.theme.on_edge, 0, 1.6)
 	module.glow = glow
-	local row_button = make_button(ui, row, 0, 0, self.width - 20, 31)
+	local row_button = make_button(ui, row, 0, 0, self.width - 20, 34)
 	connect(ui, row_button.Activated, function() module:toggle() end, module)
 
 	local label_cap = 12
-	local label = draw_text(ui, row, module.name, 8, 9, label_cap, ui.theme.text, "L", 100)
+	local label = draw_text(ui, row, module.name, 8, 10, label_cap, ui.theme.text, "L", 100)
 	module.label = label
-	local plus = make_box(ui, row, 120, 9, 13, 13, ui.theme.row, 1, 3)
+	local plus = make_box(ui, row, 120, 10.5, 13, 13, ui.theme.row, 1, 3)
 	make_stroke(ui, plus, "8B959F", 0.75, 0.85)
 	local bar_t = 0.85
 	local plus_h = make_box(ui, plus, (13 - 6) * 0.5, (13 - bar_t) * 0.5, 6, bar_t, ui.theme.text)
@@ -996,7 +1024,7 @@ function section_methods:create_toggle(options)
 	plus_vertical.BorderSizePixel = 0
 	module.plus_vertical = plus_vertical
 
-	local track = make_box(ui, row, self.width - 62, 6, 36, 19, ui.theme.off, 1, 5)
+	local track = make_box(ui, row, self.width - 62, 7.5, 36, 19, ui.theme.off, 1, 5)
 	local track_edge = make_stroke(ui, track, ui.theme.accent, 0, 2.5)
 	local knob = make_box(ui, track, 2, 2, 15, 15, ui.theme.knob, 1, 3)
 	module.switch_motion = make_motion(ui, module.enabled and 1 or 0, function(value, speed)
@@ -1010,14 +1038,14 @@ function section_methods:create_toggle(options)
 		glow_edge.Transparency = 1 - t
 	end, 300, 22)
 
-	local key_box = make_box(ui, row, self.width - 104, 7, 38, 17, ui.theme.row, 1, 3)
+	local key_box = make_box(ui, row, self.width - 104, 8.5, 38, 17, ui.theme.row, 1, 3)
 	make_stroke(ui, key_box, "8B959F", 0.75, 1)
 	module.key_box = key_box
-	module.key_button = make_button(ui, row, self.width - 104, 6, 38, 19)
+	module.key_button = make_button(ui, row, self.width - 104, 7.5, 38, 19)
 	module.key_text = nil
 	module.key_x = self.width - 104
 	module.bump_motion = make_motion(ui, 0, function(value)
-		set_position(key_box, module.key_x, 7 - value * 3)
+		set_position(key_box, module.key_x, 8.5 - value * 3)
 	end, 420, 16)
 
 	function module:_layout_row()
@@ -1031,11 +1059,11 @@ function section_methods:create_toggle(options)
 		set_size(module.label, math.max(label_w, 1), label_cap + 3)
 		if module.plus then
 			module.plus.Visible = has_controls
-			set_position(module.plus, 8 + label_w + 6, 9)
+			set_position(module.plus, 8 + label_w + 6, 10.5)
 		end
 		if module.plus_button then
 			module.plus_button.Visible = has_controls
-			set_position(module.plus_button, 8 + label_w + 4, 6)
+			set_position(module.plus_button, 8 + label_w + 4, 7.5)
 		end
 	end
 
@@ -1046,9 +1074,9 @@ function section_methods:create_toggle(options)
 		local width = math.max(text_width(current, 9) + 8, 24)
 		set_size(key_box, width, 17)
 		module.key_x = self.section.width - 66 - width
-		set_position(key_box, module.key_x, 7)
+		set_position(key_box, module.key_x, 8.5)
 		set_size(module.key_button, width, 19)
-		set_position(module.key_button, self.section.width - 66 - width, 6)
+		set_position(module.key_button, self.section.width - 66 - width, 7.5)
 		if module.key_text then module.key_text:Destroy() end
 		module.key_text = draw_text(ui, key_box, current, (width - text_width(current, 9)) / 2, 4, 9, ui.theme.muted)
 		if module._layout_row then module:_layout_row() end
@@ -1160,15 +1188,19 @@ end
 
 function module_methods:_reflow_drawer()
 	if not self.drawer then return end
-	local y = 8
-	for _, control in ipairs(self.controls) do
+	local y = 12
+	local control_gap = 8
+	for index, control in ipairs(self.controls) do
 		if control.frame then
 			set_position(control.frame, 7, y)
 			set_size(control.frame, self.section.width - 36, control:get_height())
 		end
 		y += control:get_height()
+		if index < #self.controls then
+			y += control_gap
+		end
 	end
-	self.drawer_height = y + 8
+	self.drawer_height = y + 12
 	set_size(self.drawer, self.section.width - 20, self.drawer_height)
 	set_size(self.drawer_body, self.section.width - 22, self.drawer_height - 2)
 	self.section:layout()
@@ -1325,13 +1357,13 @@ function control_methods:set(value, silent)
 end
 
 function control_methods:get_height()
-	if self.kind == "slider" then return 30 end
+	if self.kind == "slider" then return 32 end
 	if self.kind == "mini_toggle" then return 22 end
 	if self.kind == "dropdown" then
-		return 25 + (self.open and (#self.items * 19 + 2) or 0)
+		return 24 + (self.open and (#self.items * 19 + 2) or 0)
 	end
-	if self.kind == "textbox" then return 27 end
-	if self.kind == "color_picker" then return 98 end
+	if self.kind == "textbox" then return 24 end
+	if self.kind == "color_picker" then return 82 end
 	return 24
 end
 
@@ -1358,14 +1390,14 @@ end
 function control_methods:_build_slider(frame, owner)
 	local ui = self.ui
 	local frame_w = self.module.section.width - 36
-	local inner_x = 4
-	local inner_w = frame_w - 8
-	local right_x = frame_w - 4
+	local inner_x = 8
+	local inner_w = frame_w - 16
+	local right_x = frame_w - 8
 	draw_text(ui, frame, self.name, inner_x, 0, 10)
 	local value_holder
-	local track = make_box(ui, frame, inner_x, 17, inner_w, 5, ui.theme.dark, 1, 2)
+	local track = make_box(ui, frame, inner_x, 19, inner_w, 5, ui.theme.dark, 1, 2)
 	local fill = make_box(ui, track, 0, 0, 0, 5, ui.theme.accent, 1, 2)
-	local knob = make_box(ui, frame, inner_x, 13, 10, 14, ui.theme.knob, 1, 3)
+	local knob = make_box(ui, frame, inner_x, 15, 10, 14, ui.theme.knob, 1, 3)
 	make_stroke(ui, knob, ui.theme.accent, 0.35, 1.5)
 	self.fill = fill
 	self.knob = knob
@@ -1381,7 +1413,7 @@ function control_methods:_build_slider(frame, owner)
 	self._update_slider_visual = function()
 		local alpha = (self.value - self.minimum) / (self.maximum - self.minimum)
 		set_size(fill, inner_w * alpha, 5)
-		set_position(knob, math.clamp(inner_x + inner_w * alpha - 5, inner_x, right_x - 10), 13)
+		set_position(knob, math.clamp(inner_x + inner_w * alpha - 5, inner_x, right_x - 10), 15)
 		local formatted = format_value(self.value)
 		if formatted ~= self.last_formatted then
 			self.last_formatted = formatted
@@ -1414,9 +1446,9 @@ end
 function control_methods:_build_mini_toggle(frame, owner)
 	local ui = self.ui
 	local frame_w = self.module.section.width - 36
-	local inner_x = 4
-	local inner_w = frame_w - 8
-	local box_x = frame_w - 4 - 14
+	local inner_x = 8
+	local inner_w = frame_w - 16
+	local box_x = frame_w - 8 - 14
 	draw_text(ui, frame, self.name, inner_x, 5, 10)
 	local checkbox = make_box(ui, frame, box_x, 2, 14, 14, ui.theme.dark, 1, 3)
 	make_stroke(ui, checkbox, "8B959F", 0.75, 0.85)
@@ -1438,13 +1470,13 @@ end
 function control_methods:_build_dropdown(frame, owner)
 	local ui = self.ui
 	local frame_w = self.module.section.width - 36
-	local inner_x = 4
-	local box_w = math.min(114, frame_w - 92)
-	local box_x = frame_w - 4 - box_w
+	local inner_x = 8
+	local box_w = math.min(96, frame_w - 76)
+	local box_x = frame_w - 8 - box_w
 	local bar_t = 0.85
 	local icon_cx = box_w - 9
 	local icon_cy = 9
-	draw_text(ui, frame, self.name, inner_x, 6, 10)
+	draw_text(ui, frame, self.name, inner_x, 5, 10)
 	local dropdown = make_box(ui, frame, box_x, 2, box_w, 18, ui.theme.dark, 1, 3)
 	make_stroke(ui, dropdown, "8B959F", 0.75, 0.85)
 	make_box(ui, dropdown, icon_cx - 3, icon_cy - bar_t * 0.5, 6, bar_t, ui.theme.text)
@@ -1504,10 +1536,10 @@ end
 function control_methods:_build_textbox(frame, owner)
 	local ui = self.ui
 	local frame_w = self.module.section.width - 36
-	local inner_x = 4
-	local box_w = math.min(114, frame_w - 92)
-	local box_x = frame_w - 4 - box_w
-	draw_text(ui, frame, self.name, inner_x, 7, 10)
+	local inner_x = 8
+	local box_w = math.min(96, frame_w - 76)
+	local box_x = frame_w - 8 - box_w
+	draw_text(ui, frame, self.name, inner_x, 6, 10)
 	local field = make_box(ui, frame, box_x, 2, box_w, 20, ui.theme.dark, 1, 3)
 	local edge = make_stroke(ui, field, "8B959F", 0.75, 0.85)
 	field.ClipsDescendants = true
@@ -1540,9 +1572,9 @@ end
 function control_methods:_build_color_picker(frame, owner)
 	local ui = self.ui
 	local frame_w = self.module.section.width - 36
-	local inner_x = 4
-	local inner_w = frame_w - 8
-	local right_x = frame_w - 4
+	local inner_x = 8
+	local inner_w = frame_w - 16
+	local right_x = frame_w - 8
 	local hue, saturation, value = Color3.fromHex(self.value):ToHSV()
 	draw_text(ui, frame, self.name, inner_x, 0, 10)
 	local swatch = make_box(ui, frame, right_x - 24, 0, 24, 10, self.value, 1, 2)

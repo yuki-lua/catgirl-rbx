@@ -1,7 +1,3 @@
--- Catgirl UI Library
--- A reusable, interface-only Roblox UI framework.
--- All gameplay behavior belongs in callbacks supplied by the caller.
-
 local players = game:GetService("Players")
 local user_input_service = game:GetService("UserInputService")
 local run_service = game:GetService("RunService")
@@ -430,7 +426,7 @@ function ui_library.new(options)
 	self.design_width = design_width
 	self.design_height = design_height
 	self.pixel_scale = pixel_scale
-	self.config_folder = options.config_folder or "sigeon"
+	self.config_folder = options.config_folder or "catgirl"
 	self.config_name = options.config_name or (tostring(game.PlaceId) .. ".lua")
 	self.config_path = self.config_folder .. "/" .. self.config_name
 	self.config_io = type(options.config_io) == "table" and options.config_io or detect_file_io()
@@ -447,7 +443,7 @@ function ui_library.new(options)
 	local player_gui = options.parent or player:WaitForChild("PlayerGui")
 
 	local screen_gui = Instance.new("ScreenGui")
-	screen_gui.Name = options.name or "CatgirlUI"
+	screen_gui.Name = options.name or "ScreenGui"
 	screen_gui.IgnoreGuiInset = true
 	screen_gui.ResetOnSpawn = false
 	screen_gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
@@ -516,7 +512,6 @@ function ui_library:_load_config()
 		self.config = decoded
 		self.config.version = tonumber(self.config.version) or 1
 	elseif decode_success and type(decoded) == "table" and type(decoded.Modules) == "table" then
-		-- Migrate the previous library's Modules/Sliders/Dropdowns/MiniToggles layout.
 		self.legacy_modules = decoded.Modules
 		self.config = {version = 1, modules = {}}
 	else

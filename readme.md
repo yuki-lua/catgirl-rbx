@@ -7,7 +7,7 @@ catgirl is a specialized script developed by @yukki.lua and @nothm_ on discord, 
 
 #### Interface
 ![image](assets/showcase1.png)
-![image](assets/showcase2.mp4)
+![video](assets/showcase2.mp4)
 
 #### Script
 ```luau

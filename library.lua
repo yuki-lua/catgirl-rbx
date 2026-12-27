@@ -410,7 +410,7 @@ function ui_library.new(options)
 	local function safe_right_x()
 		local viewport, scale, root_left_px = root_metrics()
 		if not scale then return design_width - 4 end
-		return (viewport.X - 6 - root_left_px) / scale
+		return (viewport.X - 4 - root_left_px) / scale
 	end
 	self.safe_right_x = safe_right_x
 
@@ -438,7 +438,10 @@ function ui_library.new(options)
 		if camera_connection then camera_connection:Disconnect() end
 		local camera = workspace_service.CurrentCamera
 		if camera then
-			camera_connection = camera:GetPropertyChangedSignal("ViewportSize"):Connect(fit_viewport)
+			camera_connection = camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+				fit_viewport()
+				task.defer(fit_viewport)
+			end)
 			table.insert(self.connections, {connection = camera_connection})
 		end
 		fit_viewport()
@@ -573,12 +576,15 @@ function ui_library:_make_array_item(name)
 		x = 0,
 		y = 715,
 	}
-	item.frame = make_instance(self, "Frame", self.array_list, design_width, 715, item.width, 27)
+	local body_w = width + 22
+	item.width = body_w
+	item.frame = make_instance(self, "Frame", self.array_list, design_width, 715, body_w, 27)
 	item.trail = make_box(self, item.frame, 0, 3, 0, 21, self.theme.accent, 0, 4)
-	item.body = make_box(self, item.frame, 0, 0, width + 15, 27, self.theme.panel, 0.96, 4)
-	make_stroke(self, item.body, self.theme.shadow, 0.15, 2)
-	item.bar = make_box(self, item.frame, width + 16, 0, 6, 27, self.theme.accent, 1, 2)
-	draw_text(self, item.frame, name, 8, 7, 13)
+	item.body = make_box(self, item.frame, 0, 0, body_w, 27, self.theme.panel, 0.96, 4)
+	make_stroke(self, item.body, self.theme.shadow, 0.18, 1.5)
+	item.bar = make_box(self, item.body, body_w - 6, 4, 3.5, 19, self.theme.accent, 1, 2)
+	item.bar.ZIndex = item.body.ZIndex + 2
+	draw_text(self, item.body, name, 8, 7, 13)
 
 	local function place()
 		set_position(item.frame, item.x, item.y)
@@ -833,8 +839,8 @@ function ui_library:create_section(title, options)
 	table.insert(panel.backs, back)
 
 	local header = make_box(self, panel.frame, 2, 1, width - 3, 42, self.theme.header, 1, 6)
-	make_box(self, panel.frame, 0, 1, 6, 41, self.theme.accent, 1, 2)
-	draw_text(self, header, title, 15, 13, 15)
+	make_box(self, header, 6, 9, 4, 24, self.theme.accent, 1, 2)
+	draw_text(self, header, title, 16, 13, 15)
 
 	panel.scroll = make_instance(self, "ScrollingFrame", panel.frame, -4, 46, width + 8, 100)
 	panel.scroll.Name = "content_scroll"
@@ -962,12 +968,15 @@ function section_methods:create_toggle(options)
 	module.label = label
 	local plus = make_box(ui, row, 120, 10.5, 13, 13, ui.theme.row, 1, 3)
 	make_stroke(ui, plus, "8B959F", 0.75, 0.85)
-	local bar_t = 0.85
-	local plus_h = make_box(ui, plus, (13 - 6) * 0.5, (13 - bar_t) * 0.5, 6, bar_t, ui.theme.text)
-	local plus_vertical = make_box(ui, plus, (13 - bar_t) * 0.5, (13 - 6) * 0.5, bar_t, 6, ui.theme.text)
-	plus_h.BorderSizePixel = 0
-	plus_vertical.BorderSizePixel = 0
-	module.plus_vertical = plus_vertical
+	local plus_glyph = make_instance(ui, "TextLabel", plus, 0, 0, 13, 13)
+	plus_glyph.BackgroundTransparency = 1
+	plus_glyph.Font = ui_font
+	plus_glyph.TextSize = text_size_px(10)
+	plus_glyph.TextColor3 = color(ui.theme.text)
+	plus_glyph.Text = "+"
+	plus_glyph.TextXAlignment = Enum.TextXAlignment.Center
+	plus_glyph.TextYAlignment = Enum.TextYAlignment.Center
+	module.plus_glyph = plus_glyph
 
 	local track = make_box(ui, row, self.width - 62, 7.5, 36, 19, ui.theme.off, 1, 5)
 	local track_edge = make_stroke(ui, track, ui.theme.accent, 0, 2.5)
@@ -1030,8 +1039,7 @@ function section_methods:create_toggle(options)
 
 	module.open_motion = make_motion(ui, 0, function(value)
 		local alpha = math.clamp(value, 0, 1)
-		set_size(plus_vertical, 0.85, 6 * (1 - alpha))
-		set_position(plus_vertical, (13 - 0.85) * 0.5, (13 - 6) * 0.5 + 3 * alpha)
+		plus_glyph.Text = alpha >= 0.5 and "-" or "+"
 		plus.BackgroundColor3 = color(ui.theme.row):Lerp(color(ui.theme.row_on), alpha)
 		if module.drawer then self:layout() end
 	end, 260, 25)
@@ -1338,7 +1346,7 @@ function control_methods:_build_slider(frame, owner)
 	local inner_x = 8
 	local inner_w = frame_w - 16
 	local right_x = frame_w - 8
-	draw_text(ui, frame, self.name, inner_x, 0, 10)
+	draw_text(ui, frame, self.name, inner_x, 0, 11)
 	local value_holder
 	local track = make_box(ui, frame, inner_x, 19, inner_w, 5, ui.theme.dark, 1, 2)
 	local fill = make_box(ui, track, 0, 0, 0, 5, ui.theme.accent, 1, 2)
@@ -1363,7 +1371,7 @@ function control_methods:_build_slider(frame, owner)
 		if formatted ~= self.last_formatted then
 			self.last_formatted = formatted
 			if self.value_holder then self.value_holder:Destroy() end
-			self.value_holder = draw_text(ui, frame, formatted, right_x, 0, 10, ui.theme.text, "R")
+			self.value_holder = draw_text(ui, frame, formatted, right_x, 0, 11, ui.theme.text, "R")
 		end
 	end
 
@@ -1394,7 +1402,7 @@ function control_methods:_build_mini_toggle(frame, owner)
 	local inner_x = 8
 	local inner_w = frame_w - 16
 	local box_x = frame_w - 8 - 14
-	draw_text(ui, frame, self.name, inner_x, 5, 10)
+	draw_text(ui, frame, self.name, inner_x, 4, 11)
 	local checkbox = make_box(ui, frame, box_x, 2, 14, 14, ui.theme.dark, 1, 3)
 	make_stroke(ui, checkbox, "8B959F", 0.75, 0.85)
 	local dot = make_box(ui, checkbox, 7, 7, 0, 0, ui.theme.accent, 1, 2)
@@ -1418,14 +1426,17 @@ function control_methods:_build_dropdown(frame, owner)
 	local inner_x = 8
 	local box_w = math.min(96, frame_w - 76)
 	local box_x = frame_w - 8 - box_w
-	local bar_t = 0.85
-	local icon_cx = box_w - 9
-	local icon_cy = 9
-	draw_text(ui, frame, self.name, inner_x, 5, 10)
+	draw_text(ui, frame, self.name, inner_x, 4, 11)
 	local dropdown = make_box(ui, frame, box_x, 2, box_w, 18, ui.theme.dark, 1, 3)
 	make_stroke(ui, dropdown, "8B959F", 0.75, 0.85)
-	make_box(ui, dropdown, icon_cx - 3, icon_cy - bar_t * 0.5, 6, bar_t, ui.theme.text)
-	local arrow = make_box(ui, dropdown, icon_cx - bar_t * 0.5, icon_cy - 3, bar_t, 6, ui.theme.text)
+	local arrow_glyph = make_instance(ui, "TextLabel", dropdown, box_w - 16, 0, 14, 18)
+	arrow_glyph.BackgroundTransparency = 1
+	arrow_glyph.Font = ui_font
+	arrow_glyph.TextSize = text_size_px(10)
+	arrow_glyph.TextColor3 = color(ui.theme.text)
+	arrow_glyph.Text = "+"
+	arrow_glyph.TextXAlignment = Enum.TextXAlignment.Center
+	arrow_glyph.TextYAlignment = Enum.TextYAlignment.Center
 	self.dropdown_label = nil
 	self.dropdown_list = make_instance(ui, "Frame", frame, box_x, 23, box_w, 0)
 	self.dropdown_list.ClipsDescendants = true
@@ -1434,14 +1445,14 @@ function control_methods:_build_dropdown(frame, owner)
 
 	local function update_label()
 		if self.dropdown_label then self.dropdown_label:Destroy() end
-		local shown = fit_text(tostring(self.value or "Select"), 10, box_w - 22)
-		self.dropdown_label = draw_text(ui, dropdown, shown, 6, 4, 10, ui.theme.text)
+		local shown = fit_text(tostring(self.value or "Select"), 11, box_w - 22)
+		self.dropdown_label = draw_text(ui, dropdown, shown, 6, 3, 11, ui.theme.text)
 	end
 	update_label()
 
 	for index, item in ipairs(self.items) do
 		local row = make_box(ui, self.dropdown_list, 0, (index - 1) * 19, box_w, 19, ui.theme.dark, 1)
-		draw_text(ui, row, fit_text(tostring(item), 10, box_w - 12), 6, 4, 10, ui.theme.text)
+		draw_text(ui, row, fit_text(tostring(item), 11, box_w - 12), 6, 3, 11, ui.theme.text)
 		local item_button = make_button(ui, row, 0, 0, box_w, 19)
 		self.dropdown_marks[index] = row
 		connect(ui, item_button.Activated, function()
@@ -1456,8 +1467,7 @@ function control_methods:_build_dropdown(frame, owner)
 		local alpha = math.max(value, 0)
 		set_size(self.dropdown_list, box_w, (#self.items * 19) * alpha)
 		self.dropdown_list.Visible = alpha > 0.01
-		set_size(arrow, bar_t, 6 * math.max(1 - alpha, 0))
-		set_position(arrow, icon_cx - bar_t * 0.5, icon_cy - 3 * math.max(1 - alpha, 0))
+		arrow_glyph.Text = alpha >= 0.5 and "-" or "+"
 	end, 340, 27)
 	self.dropdown_motion = unfold
 
@@ -1484,7 +1494,7 @@ function control_methods:_build_textbox(frame, owner)
 	local inner_x = 8
 	local box_w = math.min(96, frame_w - 76)
 	local box_x = frame_w - 8 - box_w
-	draw_text(ui, frame, self.name, inner_x, 6, 10)
+	draw_text(ui, frame, self.name, inner_x, 5, 11)
 	local field = make_box(ui, frame, box_x, 2, box_w, 20, ui.theme.dark, 1, 3)
 	local edge = make_stroke(ui, field, "8B959F", 0.75, 0.85)
 	field.ClipsDescendants = true
@@ -1493,7 +1503,7 @@ function control_methods:_build_textbox(frame, owner)
 	input.ClearTextOnFocus = false
 	input.ClipsDescendants = true
 	input.Font = ui_font
-	input.TextSize = text_size_px(9.5)
+	input.TextSize = text_size_px(10.5)
 	input.TextTruncate = Enum.TextTruncate.AtEnd
 	input.TextColor3 = color(ui.theme.text)
 	input.PlaceholderColor3 = color(ui.theme.muted)
@@ -1521,8 +1531,8 @@ function control_methods:_build_color_picker(frame, owner)
 	local inner_w = frame_w - 16
 	local right_x = frame_w - 8
 	local hue, saturation, value = Color3.fromHex(self.value):ToHSV()
-	draw_text(ui, frame, self.name, inner_x, 0, 10)
-	local swatch = make_box(ui, frame, right_x - 24, 0, 24, 10, self.value, 1, 2)
+	draw_text(ui, frame, self.name, inner_x, 0, 11)
+	local swatch = make_box(ui, frame, right_x - 24, 1, 24, 10, self.value, 1, 2)
 	self.swatch = swatch
 
 	local square_y = 16

@@ -984,12 +984,16 @@ function section_methods:create_toggle(options)
 	local row_button = make_button(ui, row, 0, 0, self.width - 20, 31)
 	connect(ui, row_button.Activated, function() module:toggle() end, module)
 
-	local label_width = math.min(text_width(module.name, 13), 106)
-	draw_text(ui, row, module.name, 8, 9, 13, ui.theme.text, "L", label_width)
-	local plus = make_box(ui, row, 16 + label_width, 9, 13, 13, ui.theme.row, 1, 3)
-	make_stroke(ui, plus, "8B959F", 0.75, 1)
-	make_box(ui, plus, 3, 5.8, 7, 1.4, ui.theme.text)
-	local plus_vertical = make_box(ui, plus, 5.8, 3, 1.4, 7, ui.theme.text)
+	local label_cap = 12
+	local label = draw_text(ui, row, module.name, 8, 9, label_cap, ui.theme.text, "L", 100)
+	module.label = label
+	local plus = make_box(ui, row, 120, 9, 13, 13, ui.theme.row, 1, 3)
+	make_stroke(ui, plus, "8B959F", 0.75, 0.85)
+	local bar_t = 0.85
+	local plus_h = make_box(ui, plus, (13 - 6) * 0.5, (13 - bar_t) * 0.5, 6, bar_t, ui.theme.text)
+	local plus_vertical = make_box(ui, plus, (13 - bar_t) * 0.5, (13 - 6) * 0.5, bar_t, 6, ui.theme.text)
+	plus_h.BorderSizePixel = 0
+	plus_vertical.BorderSizePixel = 0
 	module.plus_vertical = plus_vertical
 
 	local track = make_box(ui, row, self.width - 62, 6, 36, 19, ui.theme.off, 1, 5)
@@ -1016,6 +1020,25 @@ function section_methods:create_toggle(options)
 		set_position(key_box, module.key_x, 7 - value * 3)
 	end, 420, 16)
 
+	function module:_layout_row()
+		local key_w = key_box.Size.X.Offset / pixel_scale
+		local key_left = self.section.width - 66 - key_w
+		local has_controls = #module.controls > 0
+		local reserve = has_controls and 25 or 6
+		local max_label_w = math.max(key_left - 8 - reserve, 36)
+		local desired_w = text_width(module.name, label_cap)
+		local label_w = math.min(desired_w, max_label_w)
+		set_size(module.label, math.max(label_w, 1), label_cap + 3)
+		if module.plus then
+			module.plus.Visible = has_controls
+			set_position(module.plus, 8 + label_w + 6, 9)
+		end
+		if module.plus_button then
+			module.plus_button.Visible = has_controls
+			set_position(module.plus_button, 8 + label_w + 4, 6)
+		end
+	end
+
 	function module:_redraw_key()
 		local current = ui.binding == module and string.rep(".", 1 + math.floor((os.clock() * 4) % 3)) or module.keybind or "NONE"
 		if current == module.shown_key then return end
@@ -1028,22 +1051,22 @@ function section_methods:create_toggle(options)
 		set_position(module.key_button, self.section.width - 66 - width, 6)
 		if module.key_text then module.key_text:Destroy() end
 		module.key_text = draw_text(ui, key_box, current, (width - text_width(current, 9)) / 2, 4, 9, ui.theme.muted)
+		if module._layout_row then module:_layout_row() end
 	end
 	module:_redraw_key()
 
 	module.open_motion = make_motion(ui, 0, function(value)
 		local alpha = math.clamp(value, 0, 1)
-		set_size(plus_vertical, 1.4, 7 * (1 - alpha))
-		set_position(plus_vertical, 5.8, 3 + 3.5 * alpha)
+		set_size(plus_vertical, 0.85, 6 * (1 - alpha))
+		set_position(plus_vertical, (13 - 0.85) * 0.5, (13 - 6) * 0.5 + 3 * alpha)
 		plus.BackgroundColor3 = color(ui.theme.row):Lerp(color(ui.theme.row_on), alpha)
 		if module.drawer then self:layout() end
 	end, 260, 25)
 
-	local plus_button = make_button(ui, row, 14 + label_width, 6, 18, 19)
+	local plus_button = make_button(ui, row, 120, 6, 18, 19)
 	module.plus = plus
 	module.plus_button = plus_button
-	plus.Visible = false
-	plus_button.Visible = false
+	module:_layout_row()
 	connect(ui, plus_button.Activated, function()
 		if #module.controls == 0 then return end
 		module:set_open(module.open_motion.target < 0.5)
@@ -1140,7 +1163,7 @@ function module_methods:_reflow_drawer()
 	local y = 8
 	for _, control in ipairs(self.controls) do
 		if control.frame then
-			set_position(control.frame, 8, y)
+			set_position(control.frame, 7, y)
 			set_size(control.frame, self.section.width - 36, control:get_height())
 		end
 		y += control:get_height()
@@ -1224,8 +1247,7 @@ function module_methods:_add_control(kind, options)
 	end
 
 	table.insert(self.controls, control)
-	if self.plus then self.plus.Visible = true end
-	if self.plus_button then self.plus_button.Visible = true end
+	if self._layout_row then self:_layout_row() end
 	self.stored.controls[control_id] = control:_serialize()
 	if self.drawer then
 		control:_build(self.drawer_body, self.drawer_owner)
@@ -1316,7 +1338,7 @@ end
 
 function control_methods:_build(parent, owner)
 	local ui = self.ui
-	local frame = make_instance(ui, "Frame", parent, 8, 0, self.module.section.width - 36, self:get_height())
+	local frame = make_instance(ui, "Frame", parent, 7, 0, self.module.section.width - 36, self:get_height())
 	frame.BackgroundTransparency = 1
 	self.frame = frame
 
@@ -1335,12 +1357,16 @@ end
 
 function control_methods:_build_slider(frame, owner)
 	local ui = self.ui
-	draw_text(ui, frame, self.name, 9, 0, 10)
+	local frame_w = self.module.section.width - 36
+	local inner_x = 4
+	local inner_w = frame_w - 8
+	local right_x = frame_w - 4
+	draw_text(ui, frame, self.name, inner_x, 0, 10)
 	local value_holder
-	local track = make_box(ui, frame, 9, 17, 206, 5, ui.theme.dark, 1, 2)
+	local track = make_box(ui, frame, inner_x, 17, inner_w, 5, ui.theme.dark, 1, 2)
 	local fill = make_box(ui, track, 0, 0, 0, 5, ui.theme.accent, 1, 2)
-	local knob = make_box(ui, frame, 9, 13, 10, 14, ui.theme.knob, 1, 3)
-	make_stroke(ui, knob, ui.theme.accent, 0.35, 2)
+	local knob = make_box(ui, frame, inner_x, 13, 10, 14, ui.theme.knob, 1, 3)
+	make_stroke(ui, knob, ui.theme.accent, 0.35, 1.5)
 	self.fill = fill
 	self.knob = knob
 	self.value_holder = value_holder
@@ -1354,18 +1380,18 @@ function control_methods:_build_slider(frame, owner)
 
 	self._update_slider_visual = function()
 		local alpha = (self.value - self.minimum) / (self.maximum - self.minimum)
-		set_size(fill, 206 * alpha, 5)
-		set_position(knob, 9 + 206 * alpha - 5, 13)
+		set_size(fill, inner_w * alpha, 5)
+		set_position(knob, math.clamp(inner_x + inner_w * alpha - 5, inner_x, right_x - 10), 13)
 		local formatted = format_value(self.value)
 		if formatted ~= self.last_formatted then
 			self.last_formatted = formatted
 			if self.value_holder then self.value_holder:Destroy() end
-			self.value_holder = draw_text(ui, frame, formatted, 213, 0, 10, ui.theme.text, "R")
+			self.value_holder = draw_text(ui, frame, formatted, right_x, 0, 10, ui.theme.text, "R")
 		end
 	end
 
 	self._update_slider_visual()
-	local drag_button = make_button(ui, frame, 9, 10, 206, 18)
+	local drag_button = make_button(ui, frame, inner_x, 10, inner_w, 18)
 	connect(ui, drag_button.InputBegan, function(input)
 		if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
 		local absolute_position = drag_button.AbsolutePosition
@@ -1387,48 +1413,59 @@ end
 
 function control_methods:_build_mini_toggle(frame, owner)
 	local ui = self.ui
-	draw_text(ui, frame, self.name, 9, 5, 10)
-	local checkbox = make_box(ui, frame, 201, 2, 14, 14, ui.theme.dark, 1, 3)
-	make_stroke(ui, checkbox, "8B959F", 0.75, 1)
+	local frame_w = self.module.section.width - 36
+	local inner_x = 4
+	local inner_w = frame_w - 8
+	local box_x = frame_w - 4 - 14
+	draw_text(ui, frame, self.name, inner_x, 5, 10)
+	local checkbox = make_box(ui, frame, box_x, 2, 14, 14, ui.theme.dark, 1, 3)
+	make_stroke(ui, checkbox, "8B959F", 0.75, 0.85)
 	local dot = make_box(ui, checkbox, 7, 7, 0, 0, ui.theme.accent, 1, 2)
 	local check_motion = make_motion(ui, self.value and 1 or 0, function(value)
 		local diameter = math.max(value, 0) * 8
 		set_position(dot, 7 - diameter / 2, 7 - diameter / 2)
 		set_size(dot, diameter, diameter)
-		set_position(checkbox, 201, 2 - math.sin(math.clamp(value, 0, 1) * math.pi) * 2)
+		set_position(checkbox, box_x, 2 - math.sin(math.clamp(value, 0, 1) * math.pi) * 2)
 	end, 380, 18)
 	self.check_motion = check_motion
 	self._update_visual = function()
 		move_motion(ui, check_motion, self.value and 1 or 0)
 	end
-	local click = make_button(ui, frame, 9, 0, 206, 20)
+	local click = make_button(ui, frame, inner_x, 0, inner_w, 20)
 	connect(ui, click.Activated, function() self:set(not self.value) end, owner)
 end
 
 function control_methods:_build_dropdown(frame, owner)
 	local ui = self.ui
-	draw_text(ui, frame, self.name, 9, 6, 10)
-	local dropdown = make_box(ui, frame, 95, 2, 120, 18, ui.theme.dark, 1, 3)
-	make_stroke(ui, dropdown, "8B959F", 0.75, 1)
-	make_box(ui, dropdown, 107, 10, 7, 1.4, ui.theme.text)
-	local arrow = make_box(ui, dropdown, 109.8, 7, 1.4, 7, ui.theme.text)
+	local frame_w = self.module.section.width - 36
+	local inner_x = 4
+	local box_w = math.min(114, frame_w - 92)
+	local box_x = frame_w - 4 - box_w
+	local bar_t = 0.85
+	local icon_cx = box_w - 9
+	local icon_cy = 9
+	draw_text(ui, frame, self.name, inner_x, 6, 10)
+	local dropdown = make_box(ui, frame, box_x, 2, box_w, 18, ui.theme.dark, 1, 3)
+	make_stroke(ui, dropdown, "8B959F", 0.75, 0.85)
+	make_box(ui, dropdown, icon_cx - 3, icon_cy - bar_t * 0.5, 6, bar_t, ui.theme.text)
+	local arrow = make_box(ui, dropdown, icon_cx - bar_t * 0.5, icon_cy - 3, bar_t, 6, ui.theme.text)
 	self.dropdown_label = nil
-	self.dropdown_list = make_instance(ui, "Frame", frame, 95, 23, 120, 0)
+	self.dropdown_list = make_instance(ui, "Frame", frame, box_x, 23, box_w, 0)
 	self.dropdown_list.ClipsDescendants = true
 	self.dropdown_list.BackgroundTransparency = 1
 	self.dropdown_marks = {}
 
 	local function update_label()
 		if self.dropdown_label then self.dropdown_label:Destroy() end
-		local shown = fit_text(tostring(self.value or "Select"), 10, 102)
-		self.dropdown_label = draw_text(ui, dropdown, shown, 6, 5, 10, ui.theme.text)
+		local shown = fit_text(tostring(self.value or "Select"), 10, box_w - 22)
+		self.dropdown_label = draw_text(ui, dropdown, shown, 6, 4, 10, ui.theme.text)
 	end
 	update_label()
 
 	for index, item in ipairs(self.items) do
-		local row = make_box(ui, self.dropdown_list, 0, (index - 1) * 19, 120, 19, ui.theme.dark, 1)
-		draw_text(ui, row, fit_text(tostring(item), 10, 108), 6, 5, 10, ui.theme.text)
-		local item_button = make_button(ui, row, 0, 0, 120, 19)
+		local row = make_box(ui, self.dropdown_list, 0, (index - 1) * 19, box_w, 19, ui.theme.dark, 1)
+		draw_text(ui, row, fit_text(tostring(item), 10, box_w - 12), 6, 4, 10, ui.theme.text)
+		local item_button = make_button(ui, row, 0, 0, box_w, 19)
 		self.dropdown_marks[index] = row
 		connect(ui, item_button.Activated, function()
 			self:set(tostring(item))
@@ -1440,10 +1477,10 @@ function control_methods:_build_dropdown(frame, owner)
 
 	local unfold = make_motion(ui, self.open and 1 or 0, function(value)
 		local alpha = math.max(value, 0)
-		set_size(self.dropdown_list, 120, (#self.items * 19) * alpha)
+		set_size(self.dropdown_list, box_w, (#self.items * 19) * alpha)
 		self.dropdown_list.Visible = alpha > 0.01
-		set_size(arrow, 1.4, 7 * math.max(1 - alpha, 0))
-		set_position(arrow, 109.8, 10 - 3.5 * math.max(1 - alpha, 0))
+		set_size(arrow, bar_t, 6 * math.max(1 - alpha, 0))
+		set_position(arrow, icon_cx - bar_t * 0.5, icon_cy - 3 * math.max(1 - alpha, 0))
 	end, 340, 27)
 	self.dropdown_motion = unfold
 
@@ -1455,7 +1492,7 @@ function control_methods:_build_dropdown(frame, owner)
 		move_motion(ui, unfold, self.open and 1 or 0)
 	end
 
-	local click = make_button(ui, frame, 95, 2, 120, 18)
+	local click = make_button(ui, frame, box_x, 2, box_w, 18)
 	connect(ui, click.Activated, function()
 		self.open = not self.open
 		self:_update_dropdown()
@@ -1466,11 +1503,15 @@ end
 
 function control_methods:_build_textbox(frame, owner)
 	local ui = self.ui
-	draw_text(ui, frame, self.name, 9, 7, 10)
-	local field = make_box(ui, frame, 95, 2, 120, 20, ui.theme.dark, 1, 3)
-	local edge = make_stroke(ui, field, "8B959F", 0.75, 1)
+	local frame_w = self.module.section.width - 36
+	local inner_x = 4
+	local box_w = math.min(114, frame_w - 92)
+	local box_x = frame_w - 4 - box_w
+	draw_text(ui, frame, self.name, inner_x, 7, 10)
+	local field = make_box(ui, frame, box_x, 2, box_w, 20, ui.theme.dark, 1, 3)
+	local edge = make_stroke(ui, field, "8B959F", 0.75, 0.85)
 	field.ClipsDescendants = true
-	local input = make_instance(ui, "TextBox", field, 6, 0, 108, 20)
+	local input = make_instance(ui, "TextBox", field, 6, 0, box_w - 12, 20)
 	input.BackgroundTransparency = 1
 	input.ClearTextOnFocus = false
 	input.ClipsDescendants = true
@@ -1498,13 +1539,17 @@ end
 
 function control_methods:_build_color_picker(frame, owner)
 	local ui = self.ui
+	local frame_w = self.module.section.width - 36
+	local inner_x = 4
+	local inner_w = frame_w - 8
+	local right_x = frame_w - 4
 	local hue, saturation, value = Color3.fromHex(self.value):ToHSV()
-	draw_text(ui, frame, self.name, 9, 0, 10)
-	local swatch = make_box(ui, frame, 191, 0, 24, 10, self.value, 1, 2)
+	draw_text(ui, frame, self.name, inner_x, 0, 10)
+	local swatch = make_box(ui, frame, right_x - 24, 0, 24, 10, self.value, 1, 2)
 	self.swatch = swatch
 
 	local square_y = 16
-	local square = make_box(ui, frame, 9, square_y, 206, 46, "FFFFFF", 1, 2)
+	local square = make_box(ui, frame, inner_x, square_y, inner_w, 46, "FFFFFF", 1, 2)
 	local function gradient(target, color_sequence, transparency_sequence, rotation)
 		local gradient_object = Instance.new("UIGradient")
 		if color_sequence then gradient_object.Color = color_sequence end
@@ -1513,12 +1558,12 @@ function control_methods:_build_color_picker(frame, owner)
 		gradient_object.Parent = target
 		return gradient_object
 	end
-	local white_layer = make_box(ui, frame, 9, square_y, 206, 46, "FFFFFF", 1, 2)
+	local white_layer = make_box(ui, frame, inner_x, square_y, inner_w, 46, "FFFFFF", 1, 2)
 	gradient(white_layer, nil, NumberSequence.new(0, 1))
-	local black_layer = make_box(ui, frame, 9, square_y, 206, 46, "000000", 1, 2)
+	local black_layer = make_box(ui, frame, inner_x, square_y, inner_w, 46, "000000", 1, 2)
 	gradient(black_layer, nil, NumberSequence.new(1, 0), 90)
 
-	local hue_bar = make_box(ui, frame, 9, square_y + 52, 206, 8, "FFFFFF", 1, 2)
+	local hue_bar = make_box(ui, frame, inner_x, square_y + 52, inner_w, 8, "FFFFFF", 1, 2)
 	local hue_points = {}
 	for index = 0, 6 do
 		table.insert(hue_points, ColorSequenceKeypoint.new(index / 6, Color3.fromHSV(index / 6, 1, 1)))
@@ -1528,7 +1573,7 @@ function control_methods:_build_color_picker(frame, owner)
 	local ring = make_box(ui, frame, 0, 0, 7, 7, "FFFFFF", 0, 4)
 	make_stroke(ui, ring, "FFFFFF", 1, 1)
 	local marker = make_box(ui, frame, 0, square_y + 50, 4, 12, "FFFFFF", 1, 1)
-	make_stroke(ui, marker, ui.theme.shadow, 0.8, 1)
+	make_stroke(ui, marker, ui.theme.shadow, 0.8, 0.85)
 
 	local function draw_color()
 		local base = Color3.fromHSV(hue, 1, 1)
@@ -1537,10 +1582,10 @@ function control_methods:_build_color_picker(frame, owner)
 		swatch.BackgroundColor3 = selected
 		set_position(
 			ring,
-			9 + math.clamp(206 * saturation - 3.5, 0, 206 - 7),
+			inner_x + math.clamp(inner_w * saturation - 3.5, 0, inner_w - 7),
 			square_y + math.clamp(46 * (1 - value) - 3.5, 0, 46 - 7)
 		)
-		set_position(marker, 9 + math.clamp(206 * hue - 2, 0, 206 - 4), square_y + 50)
+		set_position(marker, inner_x + math.clamp(inner_w * hue - 2, 0, inner_w - 4), square_y + 50)
 		self.value = selected:ToHex()
 		self.stored[self.id] = self.value
 	end
@@ -1550,7 +1595,7 @@ function control_methods:_build_color_picker(frame, owner)
 		draw_color()
 	end
 
-	local saturation_button = make_button(ui, frame, 9, square_y, 206, 46)
+	local saturation_button = make_button(ui, frame, inner_x, square_y, inner_w, 46)
 	connect(ui, saturation_button.InputBegan, function(input)
 		if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
 		local p, s = saturation_button.AbsolutePosition, saturation_button.AbsoluteSize
@@ -1569,7 +1614,7 @@ function control_methods:_build_color_picker(frame, owner)
 		)
 	end, owner)
 
-	local hue_button = make_button(ui, frame, 9, square_y + 50, 206, 12)
+	local hue_button = make_button(ui, frame, inner_x, square_y + 50, inner_w, 12)
 	connect(ui, hue_button.InputBegan, function(input)
 		if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
 		local p, s = hue_button.AbsolutePosition, hue_button.AbsoluteSize

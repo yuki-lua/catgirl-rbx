@@ -39,6 +39,61 @@ local logo_shapes = {
 	{85.0456,54.5137,7.2948,7.2948,"C98793"},
 }
 
+local logo_themes = {
+	Normal = logo_shapes,
+	Christmas = {
+		-- cat body
+		{46.7477,39.3161,8.5106,39.5137,"F6F7F9"},
+		{55.2584,32.6292,35.2584,7.2948,"F6F7F9"},
+		{90.5167,39.924,8.5106,8.5106,"F6F7F9"},
+		{90.5167,69.7112,8.5106,8.5106,"F6F7F9"},
+		{46.7477,78.8298,43.769,7.9027,"F6F7F9"},
+		{25.4711,52.0821,9.7264,7.2948,"F6F7F9"},
+		{30.3343,56.9453,8.5106,18.845,"F6F7F9"},
+		{34.5897,72.7508,8.5106,9.7264,"F6F7F9"},
+		{38.845,80.0456,8.5106,6.6869,"F6F7F9"},
+		-- ears
+		{47.9635,27.1581,7.2948,5.4711,"F6F7F9"},
+		{51.6109,23.5106,10.3343,4.8632,"F6F7F9"},
+		{60.7295,27.1581,4.8632,5.4711,"F6F7F9"},
+		{78.9666,27.1581,4.8632,5.4711,"F6F7F9"},
+		{82.614,23.5106,10.9422,4.8632,"F6F7F9"},
+		{91.7325,27.1581,7.2948,5.4711,"F6F7F9"},
+		-- santa hat
+		{48,21,49,7,"FFFFFF"},
+		{54,14,34,7,"D9434F"},
+		{60,8,22,6,"D9434F"},
+		{68,4,10,4,"D9434F"},
+		{78,10,8,6,"D9434F"},
+		{84,14,8,8,"FFFFFF"},
+		-- festive eyes
+		{52.8267,54.5137,7.2948,7.2948,"5BD986"},
+		{85.0456,54.5137,7.2948,7.2948,"5BD986"},
+	},
+	Halloween = {
+		-- spooky dark cat body
+		{46.7477,39.3161,8.5106,39.5137,"2E2438"},
+		{55.2584,32.6292,35.2584,7.2948,"2E2438"},
+		{90.5167,39.924,8.5106,8.5106,"2E2438"},
+		{90.5167,69.7112,8.5106,8.5106,"2E2438"},
+		{46.7477,78.8298,43.769,7.9027,"2E2438"},
+		{25.4711,52.0821,9.7264,7.2948,"2E2438"},
+		{30.3343,56.9453,8.5106,18.845,"2E2438"},
+		{34.5897,72.7508,8.5106,9.7264,"2E2438"},
+		{38.845,80.0456,8.5106,6.6869,"2E2438"},
+		-- purple ears
+		{47.9635,27.1581,7.2948,5.4711,"9A5CFF"},
+		{51.6109,23.5106,10.3343,4.8632,"9A5CFF"},
+		{60.7295,27.1581,4.8632,5.4711,"9A5CFF"},
+		{78.9666,27.1581,4.8632,5.4711,"9A5CFF"},
+		{82.614,23.5106,10.9422,4.8632,"9A5CFF"},
+		{91.7325,27.1581,7.2948,5.4711,"9A5CFF"},
+		-- glowing pumpkin eyes
+		{52.8267,54.5137,7.2948,7.2948,"FF8C2A"},
+		{85.0456,54.5137,7.2948,7.2948,"FF8C2A"},
+	},
+}
+
 local default_theme = {
 	panel = "16161A",
 	header = "111115",
@@ -77,6 +132,18 @@ local function set_size(object, width, height)
 	object.Size = UDim2.fromOffset(round_px(width), round_px(height))
 end
 
+local font_options = {
+	GothamMedium = Enum.Font.GothamMedium,
+	GothamSemibold = Enum.Font.GothamSemibold,
+	GothamBold = Enum.Font.GothamBold,
+	SourceSansSemibold = Enum.Font.SourceSansSemibold,
+	RobotoMono = Enum.Font.RobotoMono,
+	Ubuntu = Enum.Font.Ubuntu,
+	Nunito = Enum.Font.Nunito,
+	Code = Enum.Font.Code,
+	FredokaOne = Enum.Font.FredokaOne,
+}
+local font_list = {"GothamMedium", "GothamSemibold", "GothamBold", "SourceSansSemibold", "RobotoMono", "Ubuntu", "Nunito", "Code", "FredokaOne"}
 local ui_font = Enum.Font.GothamMedium
 
 local function text_size_px(cap)
@@ -135,10 +202,29 @@ local function make_instance(ui, class_name, parent, x, y, width, height)
 	return instance
 end
 
+local function find_theme_key(ui, hex_color)
+	if not ui or not ui.theme or not hex_color then return nil end
+	local upper = string.upper(tostring(hex_color))
+	for key, val in pairs(ui.theme) do
+		if string.upper(val) == upper then return key end
+	end
+	return nil
+end
+
+local function bind_theme(ui, obj, prop, hex_color, explicit_key)
+	if not ui or not ui.theme_bindings then return end
+	local key = explicit_key or find_theme_key(ui, hex_color)
+	if key then
+		table.insert(ui.theme_bindings, {obj = obj, prop = prop, key = key})
+	end
+end
+
 local function make_box(ui, parent, x, y, width, height, hex_color, alpha, radius)
 	local frame = make_instance(ui, "Frame", parent, x, y, width, height)
-	frame.BackgroundColor3 = color(hex_color or ui.theme.panel)
+	local resolved = hex_color or ui.theme.panel
+	frame.BackgroundColor3 = color(resolved)
 	frame.BackgroundTransparency = 1 - (alpha == nil and 1 or alpha)
+	bind_theme(ui, frame, "BackgroundColor3", resolved)
 	if radius then
 		local corner = Instance.new("UICorner")
 		corner.CornerRadius = UDim.new(0, round_px(radius))
@@ -149,10 +235,12 @@ end
 
 local function make_stroke(ui, object, hex_color, alpha, thickness)
 	local outline = Instance.new("UIStroke")
-	outline.Color = color(hex_color or ui.theme.edge)
+	local resolved = hex_color or ui.theme.edge
+	outline.Color = color(resolved)
 	outline.Transparency = 1 - (alpha == nil and 1 or alpha)
 	outline.Thickness = round_px(thickness or 1)
 	outline.Parent = object
+	bind_theme(ui, outline, "Color", resolved)
 	return outline
 end
 
@@ -182,6 +270,10 @@ local function draw_text(ui, parent, value, x, y, cap, hex_color, align, fixed_w
 	label.TextYAlignment = Enum.TextYAlignment.Center
 	label.TextTruncate = fixed_width and Enum.TextTruncate.AtEnd or Enum.TextTruncate.None
 	label.RichText = false
+	if ui and ui.text_objects then
+		table.insert(ui.text_objects, label)
+	end
+	bind_theme(ui, label, "TextColor3", hex_color or ui.theme.text)
 	return label
 end
 
@@ -318,6 +410,20 @@ function ui_library.new(options)
 	self.destroyed = false
 	self.z_index = 1
 	self.theme = merge_theme(options.theme)
+	self.theme_bindings = {}
+	self.text_objects = {}
+	self.font_name = "GothamMedium"
+	self.watermark_visible = true
+	self.watermark_theme = "Normal"
+	self.array_visible = true
+	self.array_case = "Default"
+	self.array_sort = "Longest"
+	self.show_suffix = true
+	self.suffix_mode = "Simple"
+	self.suffix_separator = " - "
+	self.target_hud_enabled = false
+	self.target_name_mode = "Display Name"
+	self.target_huds = {}
 	self.connections = {}
 	self.threads = {}
 	self.notifications = {}
@@ -330,6 +436,7 @@ function ui_library.new(options)
 	self.dragging = nil
 	self.locked_scroll = nil
 	self.panel_drag = nil
+	self.hud_drag = nil
 	self.clock = 0
 	self.design_width = design_width
 	self.design_height = design_height
@@ -459,6 +566,9 @@ function ui_library.new(options)
 	self:_bind_input()
 	self:_start_render()
 	self:_start_auto_save()
+	if options.builtin_settings ~= false then
+		self:_build_builtin_settings()
+	end
 
 	return self
 end
@@ -548,13 +658,21 @@ function ui_library:_build_logo()
 	self.logo_base_y = self.safe_top_y and self.safe_top_y() or 12
 	local logo = make_instance(self, "Frame", self.root, self.logo_base_x, self.logo_base_y, 120, 100)
 	logo.Name = "logo"
+	logo.Visible = self.watermark_visible ~= false
 	self.logo = logo
+	self:_render_logo()
+end
+
+function ui_library:_render_logo()
+	if not self.logo then return end
+	self.logo:ClearAllChildren()
+	local shapes = logo_themes[self.watermark_theme] or logo_shapes
 	for pass = 1, 2 do
-		for _, rectangle in ipairs(logo_shapes) do
+		for _, rectangle in ipairs(shapes) do
 			local shift = pass == 1 and 2.5 or 0
 			make_box(
 				self,
-				logo,
+				self.logo,
 				rectangle[1] + shift,
 				rectangle[2] + shift,
 				rectangle[3],
@@ -564,6 +682,7 @@ function ui_library:_build_logo()
 			)
 		end
 	end
+	self.logo.Visible = self.watermark_visible ~= false
 end
 
 function ui_library:_build_array_list()
@@ -572,23 +691,91 @@ function ui_library:_build_array_list()
 	self.array_list = array_list
 end
 
+function ui_library:_format_array_case(str)
+	str = tostring(str or "")
+	if self.array_case == "Lowercase" then return string.lower(str) end
+	if self.array_case == "Uppercase" then return string.upper(str) end
+	return str
+end
+
+function ui_library:_format_suffix_part(control)
+	if control.kind == "slider" then
+		local num = tonumber(control.value) or 0
+		local fmt = control.format or "%.1f"
+		if fmt:find("%%d") then num = math.floor(num + 0.5) end
+		local ok, out = pcall(string.format, fmt, num)
+		return ok and out or tostring(num)
+	elseif control.kind == "dropdown" then
+		return control.value and tostring(control.value) or nil
+	elseif control.kind == "textbox" then
+		local v = tostring(control.value or "")
+		if #v > 0 and #v <= 14 then return v end
+		return nil
+	elseif control.kind == "mini_toggle" then
+		if control.value == true then return control.name end
+		return nil
+	end
+	return nil
+end
+
+function ui_library:_module_display_text(module)
+	local base = self:_format_array_case(module.name)
+	if not self.show_suffix or module.builtin then
+		return base, ""
+	end
+	local parts = {}
+	for _, control in ipairs(module.controls) do
+		local val = self:_format_suffix_part(control)
+		if val and #val > 0 then
+			table.insert(parts, val)
+		end
+	end
+	if #parts == 0 then
+		return base, ""
+	end
+	local sep = self.suffix_separator or " - "
+	local suffix_text
+	if self.suffix_mode == "Advance" then
+		if sep == " [] " then
+			suffix_text = " [" .. table.concat(parts, " - ") .. "]"
+		elseif sep == " () " then
+			suffix_text = " (" .. table.concat(parts, " - ") .. ")"
+		else
+			suffix_text = sep .. table.concat(parts, sep)
+		end
+	else
+		local pick_index = ((module.suffix_pick or 1) - 1) % #parts + 1
+		local picked = parts[pick_index]
+		if sep == " [] " then
+			suffix_text = " [" .. picked .. "]"
+		elseif sep == " () " then
+			suffix_text = " (" .. picked .. ")"
+		else
+			suffix_text = sep .. picked
+		end
+	end
+	return base, self:_format_array_case(suffix_text)
+end
+
 function ui_library:_make_array_item(name)
 	local width = text_width(name, 13)
+	local body_w = width + 22
 	local item = {
 		name = name,
-		width = width + 22,
+		suffix = "",
+		text_w = width,
+		width = body_w,
 		x = 0,
 		y = 715,
 	}
-	local body_w = width + 22
-	item.width = body_w
 	item.frame = make_instance(self, "Frame", self.array_list, design_width, 715, body_w, 27)
 	item.trail = make_box(self, item.frame, 0, 3, 0, 21, self.theme.accent, 0, 4)
 	item.body = make_box(self, item.frame, 0, 0, body_w, 27, self.theme.panel, 0.96, 4)
 	make_stroke(self, item.body, self.theme.shadow, 0.18, 1.5)
 	item.bar = make_box(self, item.body, body_w - 6, 4, 3.5, 19, self.theme.accent, 1, 2)
 	item.bar.ZIndex = item.body.ZIndex + 2
-	draw_text(self, item.body, name, 8, 7, 13)
+	item.label = draw_text(self, item.body, name, 8, 7, 13, self.theme.text)
+	item.suffix_label = draw_text(self, item.body, "", 8 + width, 7, 13, self.theme.muted)
 
 	local function place()
 		set_position(item.frame, item.x, item.y)
@@ -599,7 +786,7 @@ function ui_library:_make_array_item(name)
 		item.x = right_edge - item.width + value * (item.width + 24)
 		place()
 		local smear = math.min(math.abs(speed) * 9, 46)
-		set_position(item.trail, speed < 0 and width + 10 or -smear, 3)
+		set_position(item.trail, speed < 0 and item.width - 8 or -smear, 3)
 		set_size(item.trail, smear, 21)
 		item.trail.BackgroundTransparency = 1 - math.min(smear / 90, 0.4)
 		item.frame.Visible = value < 0.98
@@ -611,37 +798,70 @@ function ui_library:_make_array_item(name)
 	return item
 end
 
+function ui_library:_update_array_item_text(item, base, suffix)
+	local base_w = text_width(base, 13)
+	local suf_w = #suffix > 0 and text_width(suffix, 13) or 0
+	local total_w = base_w + suf_w
+	local body_w = total_w + 22
+	item.name = base
+	item.suffix = suffix
+	item.text_w = total_w
+	item.width = body_w
+	item.label.Text = base
+	set_size(item.label, math.max(base_w, 1), 16)
+	item.suffix_label.Text = suffix
+	item.suffix_label.Visible = #suffix > 0
+	set_position(item.suffix_label, 8 + base_w, 6)
+	set_size(item.suffix_label, math.max(suf_w, 1), 16)
+	set_size(item.frame, body_w, 27)
+	set_size(item.body, body_w, 27)
+	set_position(item.bar, body_w - 6, 4)
+	if item.slide then
+		item.slide.apply(item.slide.value, item.slide.velocity)
+	end
+end
+
 function ui_library:_refresh_array_list()
+	if self.array_list then
+		self.array_list.Visible = self.array_visible ~= false
+	end
 	local shown = {}
 	for _, module in ipairs(self.module_order) do
-		if module.enabled then
-			table.insert(shown, module)
+		if module.enabled and not module.builtin then
+			local base, suffix = self:_module_display_text(module)
+			table.insert(shown, {module = module, base = base, suffix = suffix, full = base .. suffix})
 		end
 	end
 	table.sort(shown, function(a, b)
-		local width_a = text_width(a.name, 13)
-		local width_b = text_width(b.name, 13)
-		if width_a == width_b then
-			return a.name < b.name
+		if self.array_sort == "Alphabet" then
+			return string.lower(a.base) > string.lower(b.base)
 		end
-		return width_a < width_b
+		local wa = text_width(a.full, 13)
+		local wb = text_width(b.full, 13)
+		if wa == wb then return string.lower(a.base) < string.lower(b.base) end
+		if self.array_sort == "Shortest" then
+			return wa > wb
+		end
+		return wa < wb
 	end)
 
 	local pitch = math.min(29.5, 736 / math.max(#shown, 1))
-	for index, module in ipairs(shown) do
+	for index, entry in ipairs(shown) do
+		local module = entry.module
 		local item = self.array_items[module.id]
 		if not item then
-			item = self:_make_array_item(module.name)
+			item = self:_make_array_item(entry.base)
 			self.array_items[module.id] = item
 			item.rise.value = 715.5 - (#shown - index) * pitch
 		end
+		self:_update_array_item_text(item, entry.base, entry.suffix)
 		item.index = index
 		move_motion(self, item.rise, 715.5 - (#shown - index) * pitch)
 		move_motion(self, item.slide, 0)
 	end
 
 	for _, module in ipairs(self.module_order) do
-		if not module.enabled then
+		if not module.enabled or module.builtin then
 			local item = self.array_items[module.id]
 			if item then move_motion(self, item.slide, 1) end
 		end
@@ -684,7 +904,19 @@ function ui_library:_bind_input()
 		if self.destroyed then return end
 		if input.UserInputType ~= Enum.UserInputType.MouseMovement and input.UserInputType ~= Enum.UserInputType.Touch then return end
 
-		if self.panel_drag then
+		if self.hud_drag then
+			local drag = self.hud_drag
+			local scale = self.ui_scale.Scale * pixel_scale
+			if scale <= 0 then return end
+			local min_x = self.logo_base_x or 0
+			local max_x = (self.array_right_x or design_width) - drag.width
+			local max_y = design_height - drag.height
+			local nx = math.clamp(drag.x + (input.Position.X - drag.from.X) / scale, math.min(min_x, 0), math.max(max_x, drag.x))
+			local ny = math.clamp(drag.y + (input.Position.Y - drag.from.Y) / scale, 0, math.max(max_y, drag.y))
+			drag.x_out = nx
+			drag.y_out = ny
+			drag.apply(nx, ny)
+		elseif self.panel_drag then
 			local drag = self.panel_drag
 			local scale = self.ui_scale.Scale * pixel_scale
 			if scale <= 0 then return end
@@ -708,6 +940,7 @@ function ui_library:_bind_input()
 		if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
 		self.dragging = nil
 		self.panel_drag = nil
+		self.hud_drag = nil
 		if self.locked_scroll then
 			self.locked_scroll.ScrollingEnabled = true
 			self.locked_scroll = nil
@@ -805,7 +1038,10 @@ function ui_library:create_section(title, options)
 	local section_names = {[1] = "Combat", [2] = "Movement", [3] = "Render", [4] = "Player", [5] = "Misc"}
 	if type(title) == "number" then title = section_names[title] or ("Section " .. tostring(title)) end
 	assert(type(title) == "string" and title ~= "", "section title must be a non-empty string or section index")
-	local index = #self.panels + 1
+	local index = 1
+	for _, existing in ipairs(self.panels) do
+		if existing.id ~= "_builtin_client" then index += 1 end
+	end
 	local column = (index - 1) % 4
 	local row = math.floor((index - 1) / 4)
 	local x = tonumber(options.x) or (155 + column * 234)
@@ -944,6 +1180,8 @@ function section_methods:create_toggle(options)
 		enabled = stored.enabled == nil and options.enabled == true or stored.enabled == true,
 		keybind = stored.keybind ~= nil and stored.keybind or options.keybind,
 		auto_disable = options.auto_disable == true and true or tonumber(options.auto_disable) or false,
+		builtin = options.builtin == true,
+		suffix_pick = 1,
 		callback = options.callback or function() end,
 		controls = {},
 		stored = stored,
@@ -1092,6 +1330,9 @@ function module_methods:set_enabled(enabled, silent)
 	enabled = enabled == true
 	if self.enabled == enabled then return end
 	self.enabled = enabled
+	if enabled and #self.controls > 0 then
+		self.suffix_pick = math.random(1, #self.controls)
+	end
 	if not self.auto_disable then
 		self.stored.enabled = enabled
 	end
@@ -1174,7 +1415,7 @@ function module_methods:_build_drawer()
 	self.drawer = make_instance(ui, "Frame", self.section.content, 10, 0, self.section.width - 20, 0)
 	self.drawer.Name = "drawer_" .. self.id:gsub("%W", "_")
 	self.drawer.ClipsDescendants = true
-	local body = make_box(ui, self.drawer, 1, 1, self.section.width - 22, 10, "222B34", 1, 6)
+	local body = make_box(ui, self.drawer, 1, 1, self.section.width - 22, 10, ui.theme.row, 1, 6)
 	self.drawer_body = body
 	make_stroke(ui, body, ui.theme.accent, 0.8, 1)
 
@@ -1313,6 +1554,9 @@ function control_methods:set(value, silent)
 	self.value = value
 	self.stored[self.id] = self:_serialize()
 	self:_update_visual()
+	if self.module and self.module.enabled then
+		self.ui:_refresh_array_list()
+	end
 	self.ui:_queue_save()
 	if not silent then call_callback(self.ui, self.callback, self:get()) end
 end
@@ -1681,6 +1925,7 @@ function ui_library:_dismiss_notification(notification)
 	table.insert(self.threads, cleanup_thread)
 end
 
+-- Supports both:
 --   ui:notify("enable"|"disable"|"warning"|"info", tag, message, detail, duration)
 --   ui:notify(title, description, duration)  (legacy fallback)
 function ui_library:notify(arg1, arg2, arg3, arg4, arg5)
@@ -1774,11 +2019,453 @@ function ui_library:notify(arg1, arg2, arg3, arg4, arg5)
 	return frame
 end
 
+function ui_library:create_target_hud(options)
+	options = options or {}
+	local width, height = 246, 68
+	local start_x = tonumber(options.x) or math.floor((design_width - width) * 0.5)
+	local start_y = tonumber(options.y) or math.floor(design_height * 0.65)
+
+	local hud = {
+		ui = self,
+		x = start_x,
+		y = start_y,
+		width = width,
+		height = height,
+		visible = options.visible == true,
+		target = nil,
+		thumb_cache = {},
+		char_conn = nil,
+		hp_conn = nil,
+		request_id = 0,
+	}
+
+	local frame = make_instance(self, "Frame", self.root, start_x, start_y, width, height)
+	frame.Name = "target_hud"
+	frame.Visible = hud.visible
+	hud.frame = frame
+
+	local shade = make_box(self, frame, 0, 2, width, height, self.theme.shadow, 0, 8)
+	make_stroke(self, shade, self.theme.shadow, 0.16, 4)
+
+	local card = make_box(self, frame, 0, 0, width, height, self.theme.panel, 0.96, 8)
+	make_stroke(self, card, self.theme.edge, 1, 1)
+
+	local avatar = make_instance(self, "ImageLabel", card, 11, 11, 46, 46)
+	avatar.BackgroundColor3 = color(self.theme.row)
+	avatar.BackgroundTransparency = 0
+	avatar.BorderSizePixel = 0
+	avatar.ScaleType = Enum.ScaleType.Crop
+	avatar.Image = ""
+	local avatar_corner = Instance.new("UICorner")
+	avatar_corner.CornerRadius = UDim.new(0, round_px(6))
+	avatar_corner.Parent = avatar
+	make_stroke(self, avatar, self.theme.row_edge, 1, 1)
+	hud.avatar = avatar
+
+	local bar_x, bar_y, bar_w, bar_h = 68, 36, width - 80, 20
+	local name_label = draw_text(self, card, "Target", bar_x, 12, 13, self.theme.text, "L", bar_w)
+	hud.name_label = name_label
+
+	local track = make_box(self, card, bar_x, bar_y, bar_w, bar_h, self.theme.dark, 1, 4)
+	track.ClipsDescendants = true
+	make_stroke(self, track, self.theme.row_edge, 1, 1)
+
+	local fill = make_box(self, track, 0, 0, 0, bar_h, self.theme.accent, 1, 4)
+	local hp_shadow = make_instance(self, "TextLabel", track, 1, 1, bar_w, bar_h)
+	hp_shadow.BackgroundTransparency = 1
+	hp_shadow.Font = ui_font
+	hp_shadow.TextSize = text_size_px(9.5)
+	hp_shadow.TextColor3 = color("2A1B22")
+	hp_shadow.Text = "0 / 0 HP"
+	hp_shadow.TextXAlignment = Enum.TextXAlignment.Center
+	hp_shadow.TextYAlignment = Enum.TextYAlignment.Center
+	hp_shadow.ZIndex = fill.ZIndex + 1
+
+	local hp_label = make_instance(self, "TextLabel", track, 0, 0, bar_w, bar_h)
+	hp_label.BackgroundTransparency = 1
+	hp_label.Font = ui_font
+	hp_label.TextSize = text_size_px(9.5)
+	hp_label.TextColor3 = color(self.theme.text)
+	hp_label.Text = "0 / 0 HP"
+	hp_label.TextXAlignment = Enum.TextXAlignment.Center
+	hp_label.TextYAlignment = Enum.TextYAlignment.Center
+	hp_label.ZIndex = hp_shadow.ZIndex + 1
+
+	hud.hp_motion = make_motion(self, 0, function(value)
+		local ratio = math.clamp(value, 0, 1)
+		set_size(fill, bar_w * ratio, bar_h)
+		fill.Visible = ratio > 0.005
+	end, 260, 26)
+
+	local drag_btn = make_button(self, card, 0, 0, width, height)
+	drag_btn.ZIndex = hp_label.ZIndex + 2
+	connect(self, drag_btn.InputBegan, function(input)
+		if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
+		self.hud_drag = {
+			from = input.Position,
+			x = hud.x,
+			y = hud.y,
+			width = hud.width,
+			height = hud.height,
+			apply = function(nx, ny)
+				hud.x = nx
+				hud.y = ny
+				set_position(frame, nx, ny)
+			end,
+		}
+	end)
+
+	local function clear_target_conns()
+		if hud.hp_conn then
+			hud.hp_conn:Disconnect()
+			hud.hp_conn = nil
+		end
+		if hud.char_conn then
+			hud.char_conn:Disconnect()
+			hud.char_conn = nil
+		end
+	end
+
+	function hud:set_visible(visible)
+		if self.ui.destroyed then return end
+		self.visible = visible == true
+		frame.Visible = self.visible
+	end
+
+	function hud:set_data(name, health, max_health, image)
+		if self.ui.destroyed then return end
+		health = tonumber(health) or 0
+		max_health = math.max(tonumber(max_health) or 100, 1)
+		name_label.Text = tostring(name or "Unknown")
+		local hp_text = string.format("%g / %g HP", math.floor(health * 10 + 0.5) / 10, math.floor(max_health + 0.5))
+		hp_label.Text = hp_text
+		hp_shadow.Text = hp_text
+		move_motion(self.ui, self.hp_motion, math.clamp(health / max_health, 0, 1))
+		if image ~= nil then
+			avatar.Image = tostring(image)
+		end
+	end
+
+	function hud:set_target(player)
+		if self.ui.destroyed then return end
+		clear_target_conns()
+		self.request_id += 1
+		local req = self.request_id
+		self.target = player
+
+		if typeof(player) ~= "Instance" or not player:IsA("Player") then
+			self:set_visible(false)
+			return
+		end
+
+		self:set_visible(true)
+		local display = (self.ui.target_name_mode == "Full Name") and player.Name or ((player.DisplayName and #player.DisplayName > 0) and player.DisplayName or player.Name)
+
+		local function bind_character(char)
+			if hud.hp_conn then
+				hud.hp_conn:Disconnect()
+				hud.hp_conn = nil
+			end
+			if not char then
+				hud:set_data(display, 0, 100)
+				return
+			end
+			local humanoid = char:FindFirstChildOfClass("Humanoid")
+			if not humanoid then
+				hud:set_data(display, 0, 100)
+				return
+			end
+			local function sync_hp()
+				if hud.target ~= player or self.ui.destroyed then return end
+				hud:set_data(display, humanoid.Health, humanoid.MaxHealth)
+			end
+			sync_hp()
+			hud.hp_conn = humanoid.HealthChanged:Connect(sync_hp)
+			table.insert(self.ui.connections, {connection = hud.hp_conn})
+		end
+
+		bind_character(player.Character)
+		hud.char_conn = player.CharacterAdded:Connect(bind_character)
+		table.insert(self.ui.connections, {connection = hud.char_conn})
+
+		local user_id = player.UserId
+		if hud.thumb_cache[user_id] then
+			avatar.Image = hud.thumb_cache[user_id]
+		else
+			avatar.Image = ""
+			task.spawn(function()
+				local ok, content = pcall(function()
+					return players:GetUserThumbnailAsync(user_id, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size100x100)
+				end)
+				if ok and content and not self.ui.destroyed then
+					hud.thumb_cache[user_id] = content
+					if hud.request_id == req then
+						avatar.Image = content
+					end
+				end
+			end)
+		end
+	end
+
+	function hud:destroy()
+		clear_target_conns()
+		if frame and frame.Parent then
+			frame:Destroy()
+		end
+	end
+
+	table.insert(self.target_huds, hud)
+	function hud:refresh_name()
+		if self.target and typeof(self.target) == "Instance" and self.target:IsA("Player") then
+			local display = (self.ui.target_name_mode == "Full Name") and self.target.Name or ((self.target.DisplayName and #self.target.DisplayName > 0) and self.target.DisplayName or self.target.Name)
+			name_label.Text = display
+		end
+	end
+	return hud
+end
+
+function ui_library:set_font(font_name)
+	if self.destroyed then return end
+	local chosen = font_options[font_name]
+	if not chosen then return end
+	self.font_name = font_name
+	ui_font = chosen
+	for _, obj in ipairs(self.text_objects) do
+		if obj and obj.Parent then
+			obj.Font = chosen
+		end
+	end
+	for _, module in ipairs(self.module_order) do
+		if module._layout_row then module:_layout_row() end
+	end
+	self:_refresh_array_list()
+end
+
+function ui_library:set_theme_color(key, value)
+	if self.destroyed or not self.theme[key] then return end
+	local hex_val = safe_hex(value)
+	self.theme[key] = hex_val
+	local c = color(hex_val)
+	for _, entry in ipairs(self.theme_bindings) do
+		if entry.key == key and entry.obj and entry.obj.Parent then
+			entry.obj[entry.prop] = c
+		end
+	end
+	if key == "shadow" then
+		self:_render_logo()
+	end
+end
+
+function ui_library:_build_builtin_settings()
+	local client_sec = self:create_section("Client", {
+		id = "_builtin_client",
+		x = design_width - 234,
+		y = 72,
+	})
+
+	local clickgui_mod = client_sec:create_toggle({
+		id = "_builtin_clickgui",
+		name = "ClickGUI",
+		builtin = true,
+		enabled = false,
+		callback = function() end,
+	})
+
+	clickgui_mod:create_dropdown({
+		id = "_builtin_font",
+		name = "Font",
+		items = font_list,
+		default = self.font_name,
+		fire_initial = true,
+		callback = function(val) self:set_font(val) end,
+	})
+	clickgui_mod:create_color_picker({
+		id = "_builtin_accent",
+		name = "Accent",
+		default = self.theme.accent,
+		fire_initial = false,
+		callback = function(val) self:set_theme_color("accent", val) end,
+	})
+	clickgui_mod:create_color_picker({
+		id = "_builtin_accent_alt",
+		name = "Accent Alt",
+		default = self.theme.accent_alt,
+		fire_initial = false,
+		callback = function(val) self:set_theme_color("accent_alt", val) end,
+	})
+	clickgui_mod:create_color_picker({
+		id = "_builtin_text_color",
+		name = "Text Color",
+		default = self.theme.text,
+		fire_initial = false,
+		callback = function(val) self:set_theme_color("text", val) end,
+	})
+	clickgui_mod:create_color_picker({
+		id = "_builtin_panel_color",
+		name = "Panel Color",
+		default = self.theme.panel,
+		fire_initial = false,
+		callback = function(val) self:set_theme_color("panel", val) end,
+	})
+	clickgui_mod:create_color_picker({
+		id = "_builtin_header_color",
+		name = "Header Color",
+		default = self.theme.header,
+		fire_initial = false,
+		callback = function(val) self:set_theme_color("header", val) end,
+	})
+	clickgui_mod:create_color_picker({
+		id = "_builtin_row_color",
+		name = "Row Color",
+		default = self.theme.row,
+		fire_initial = false,
+		callback = function(val) self:set_theme_color("row", val) end,
+	})
+	clickgui_mod:create_color_picker({
+		id = "_builtin_edge_color",
+		name = "Edge Color",
+		default = self.theme.edge,
+		fire_initial = false,
+		callback = function(val) self:set_theme_color("edge", val) end,
+	})
+
+	local hud_mod = client_sec:create_toggle({
+		id = "_builtin_hud",
+		name = "HUD",
+		builtin = true,
+		enabled = false,
+		callback = function() end,
+	})
+
+	hud_mod:create_mini_toggle({
+		id = "_builtin_watermark",
+		name = "Watermark",
+		default = true,
+		fire_initial = true,
+		callback = function(on)
+			self.watermark_visible = on
+			if self.logo then self.logo.Visible = on end
+		end,
+	})
+	hud_mod:create_dropdown({
+		id = "_builtin_watermark_theme",
+		name = "Logo Theme",
+		items = {"Normal", "Christmas", "Halloween"},
+		default = "Normal",
+		fire_initial = true,
+		callback = function(val)
+			self.watermark_theme = val
+			self:_render_logo()
+		end,
+	})
+	hud_mod:create_mini_toggle({
+		id = "_builtin_array_visible",
+		name = "ArrayList",
+		default = true,
+		fire_initial = true,
+		callback = function(on)
+			self.array_visible = on
+			if self.array_list then self.array_list.Visible = on end
+		end,
+	})
+	hud_mod:create_dropdown({
+		id = "_builtin_array_case",
+		name = "Array Case",
+		items = {"Default", "Lowercase", "Uppercase"},
+		default = "Default",
+		fire_initial = true,
+		callback = function(val)
+			self.array_case = val
+			self:_refresh_array_list()
+		end,
+	})
+	hud_mod:create_dropdown({
+		id = "_builtin_array_sort",
+		name = "Array Sort",
+		items = {"Longest", "Shortest", "Alphabet"},
+		default = "Longest",
+		fire_initial = true,
+		callback = function(val)
+			self.array_sort = val
+			self:_refresh_array_list()
+		end,
+	})
+	hud_mod:create_mini_toggle({
+		id = "_builtin_show_suffix",
+		name = "Show Suffix",
+		default = true,
+		fire_initial = true,
+		callback = function(on)
+			self.show_suffix = on
+			self:_refresh_array_list()
+		end,
+	})
+	hud_mod:create_dropdown({
+		id = "_builtin_suffix_mode",
+		name = "Suffix Mode",
+		items = {"Simple", "Advance"},
+		default = "Simple",
+		fire_initial = true,
+		callback = function(val)
+			self.suffix_mode = val
+			self:_refresh_array_list()
+		end,
+	})
+	hud_mod:create_dropdown({
+		id = "_builtin_suffix_sep",
+		name = "Separator",
+		items = {" - ", " | ", " , ", " : ", " • ", " [] ", " () "},
+		default = " - ",
+		fire_initial = true,
+		callback = function(val)
+			self.suffix_separator = val
+			self:_refresh_array_list()
+		end,
+	})
+	hud_mod:create_mini_toggle({
+		id = "_builtin_target_hud",
+		name = "TargetHUD",
+		default = false,
+		fire_initial = true,
+		callback = function(on)
+			self.target_hud_enabled = on
+			for _, hud in ipairs(self.target_huds) do
+				hud:set_visible(on and hud.target ~= nil)
+			end
+		end,
+	})
+	hud_mod:create_dropdown({
+		id = "_builtin_target_name",
+		name = "Target Name",
+		items = {"Display Name", "Full Name"},
+		default = "Display Name",
+		fire_initial = true,
+		callback = function(val)
+			self.target_name_mode = val
+			for _, hud in ipairs(self.target_huds) do
+				if hud.refresh_name then hud:refresh_name() end
+			end
+		end,
+	})
+
+	local uninject_mod = client_sec:create_toggle({
+		id = "_builtin_uninject",
+		name = "Uninject",
+		builtin = true,
+		auto_disable = true,
+		enabled = false,
+		callback = function(on)
+			if on then self:destroy() end
+		end,
+	})
+	uninject_mod.stored.enabled = false
+end
+
 function ui_library:destroy()
 	if self.destroyed then return end
 
 	for _, module in ipairs(self.module_order) do
-		if module.enabled then
+		if module.enabled and not module.builtin then
 			module:set_enabled(false)
 		end
 		if module.auto_disable_thread then

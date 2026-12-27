@@ -431,6 +431,9 @@ function ui_library.new(options)
 				item.slide.apply(item.slide.value, item.slide.velocity)
 			end
 		end
+		if #self.notifications > 0 then
+			self:_layout_notifications()
+		end
 	end
 	self.fit_viewport = fit_viewport
 
@@ -1171,7 +1174,7 @@ function module_methods:_build_drawer()
 	self.drawer = make_instance(ui, "Frame", self.section.content, 10, 0, self.section.width - 20, 0)
 	self.drawer.Name = "drawer_" .. self.id:gsub("%W", "_")
 	self.drawer.ClipsDescendants = true
-	local body = make_box(ui, self.drawer, 1, 1, self.section.width - 22, 10, ui.theme.row, 1, 6)
+	local body = make_box(ui, self.drawer, 1, 1, self.section.width - 22, 10, "222B34", 1, 6)
 	self.drawer_body = body
 	make_stroke(ui, body, ui.theme.accent, 0.8, 1)
 
@@ -1640,56 +1643,132 @@ function control_methods:_update_visual()
 	end
 end
 
+local notification_icons = {
+	enable = {9, 7, {{8,0,1,2},{7,1,1,2},{6,2,1,2},{0,3,1,2},{5,3,1,2},{1,4,1,2},{4,4,1,2},{2,5,2,2}}},
+	disable = {7, 6, {{0,0,2,1},{5,0,2,1},{1,1,2,1},{4,1,2,1},{2,2,3,2},{1,4,2,1},{4,4,2,1},{0,5,2,1},{5,5,2,1}}},
+	warning = {13, 9, {{6,0,1,2},{5,1,1,8},{7,1,1,8},{4,2,1,7},{8,2,1,7},{3,4,1,5},{9,4,1,5},{2,6,1,3},{6,6,1,1},{10,6,1,3},{1,8,1,1},{6,8,1,1},{11,8,1,1}}},
+	info = {2, 7, {{0,0,2,2},{0,3,2,4}}},
+}
+
 function ui_library:_layout_notifications()
+	local top_y = self.logo_base_y and math.max(self.logo_base_y, 20) or 20
 	for index, notification in ipairs(self.notifications) do
-		notification.y = 22 + (index - 1) * 66
+		notification.y = top_y + (index - 1) * 58
 		notification.motion.apply(notification.motion.value, notification.motion.velocity)
 	end
 end
 
-function ui_library:notify(title, description, duration)
-	if self.destroyed then return end
-	title = tostring(title or "Notification")
-	description = tostring(description or ""):gsub("%s+", " ")
-	local width, height = 212, 56
-	local frame = make_box(self, self.root, design_width + 20, 22, width, height, self.theme.panel, 0.98, 6)
-	make_stroke(self, frame, self.theme.edge, 1, 1.2)
-	title = fit_text(title, 11, width - 20)
-	description = fit_text(description, 9, width - 20)
-	draw_text(self, frame, title, 10, 8, 11, self.theme.accent)
-	draw_text(self, frame, description, 10, 31, 9, self.theme.muted)
+function ui_library:_dismiss_notification(notification)
+	if notification.closing then return end
+	notification.closing = true
+	move_motion(self, notification.motion, 0)
+	local cleanup_thread
+	cleanup_thread = task.delay(0.45, function()
+		for index, thread in ipairs(self.threads) do
+			if thread == cleanup_thread then table.remove(self.threads, index) break end
+		end
+		if notification.frame and notification.frame.Parent then
+			notification.frame:Destroy()
+		end
+		for index, item in ipairs(self.notifications) do
+			if item == notification then
+				table.remove(self.notifications, index)
+				break
+			end
+		end
+		if not self.destroyed then self:_layout_notifications() end
+	end)
+	table.insert(self.threads, cleanup_thread)
+end
 
-	local notification = {frame = frame, y = 22}
+--   ui:notify("enable"|"disable"|"warning"|"info", tag, message, detail, duration)
+--   ui:notify(title, description, duration)  (legacy fallback)
+function ui_library:notify(arg1, arg2, arg3, arg4, arg5)
+	if self.destroyed then return end
+	local styles = {
+		enable = {color = self.theme.accent, tag = self.theme.accent, px = 1.45, glyph = self.theme.panel, badge = 4},
+		disable = {color = self.theme.accent, tag = self.theme.accent, px = 1.65, glyph = self.theme.panel, badge = 4},
+		warning = {color = "F27A88", tag = "F27A88", px = 1.55, glyph = "F27A88"},
+		info = {color = "3B6FD4", tag = "8FB0F0", px = 1.75, glyph = "FFFFFF", badge = 10},
+	}
+
+	local kind, tag, message, detail, duration
+	if type(arg1) == "table" then
+		kind = styles[arg1.kind] and arg1.kind or "info"
+		tag = arg1.tag and tostring(arg1.tag) or nil
+		message = tostring(arg1.message or arg1.title or "")
+		detail = arg1.detail or arg1.description
+		duration = tonumber(arg1.duration)
+	elseif type(arg1) == "string" and styles[arg1] then
+		kind = arg1
+		tag = arg2 and tostring(arg2) or nil
+		message = tostring(arg3 or "")
+		detail = arg4
+		duration = tonumber(arg5)
+	else
+		kind = "info"
+		tag = nil
+		message = tostring(arg1 or "Notification")
+		detail = arg2
+		duration = tonumber(arg3)
+	end
+
+	local style = styles[kind] or styles.info
+	detail = detail ~= nil and tostring(detail):gsub("%s+", " ") or nil
+	local width, height = 276, 50
+	local right_edge = self.array_right_x or (design_width - 4)
+	local frame = make_box(self, self.root, right_edge + 24, 20, width, height, self.theme.panel, 0.96, 6)
+	make_stroke(self, frame, self.theme.edge, 1, 1)
+	make_box(self, frame, 4, 4, 4, 42, style.color, 1, 2)
+
+	if style.badge then
+		make_box(self, frame, 16, 15.5, 19, 19, style.color, 1, style.badge)
+	end
+	local icon = notification_icons[kind] or notification_icons.info
+	local icon_w, icon_h, rects = icon[1], icon[2], icon[3]
+	local ix = 25.5 - icon_w * style.px * 0.5
+	local iy = 25 - icon_h * style.px * 0.5
+	for _, r in ipairs(rects) do
+		make_box(self, frame, ix + r[1] * style.px, iy + r[2] * style.px, r[3] * style.px, r[4] * style.px, style.glyph, 1, 0)
+	end
+
+	local text_x = 44
+	local max_text_w = width - text_x - 10
+	local title_y = detail and #detail > 0 and 10 or 18
+	if tag and #tag > 0 then
+		local head = "[" .. tag .. "]"
+		local head_w = text_width(head, 11.5)
+		draw_text(self, frame, head, text_x, title_y, 11.5, style.tag)
+		local msg_x = text_x + head_w + 5
+		local msg_fit = fit_text(message, 11.5, math.max(max_text_w - head_w - 5, 20))
+		draw_text(self, frame, msg_fit, msg_x, title_y, 11.5, self.theme.text)
+	else
+		draw_text(self, frame, fit_text(message, 11.5, max_text_w), text_x, title_y, 11.5, self.theme.text)
+	end
+	if detail and #detail > 0 then
+		draw_text(self, frame, fit_text(detail, 9.5, max_text_w), text_x, 29, 9.5, self.theme.muted)
+	end
+
+	local notification = {frame = frame, y = 20, closing = false}
 	notification.motion = make_motion(self, 0, function(value)
-		local x = design_width - width + (1 - value) * (width + 22)
+		local edge = self.array_right_x or (design_width - 4)
+		local x = edge - width + (1 - value) * (width + 24)
 		set_position(frame, x, notification.y)
-	end, 340, 28)
+	end, 320, 28)
 	table.insert(self.notifications, notification)
+	if #self.notifications > 5 then
+		self:_dismiss_notification(self.notifications[1])
+	end
 	self:_layout_notifications()
 	move_motion(self, notification.motion, 1)
 
 	local close_thread
-	close_thread = task.delay(math.max(tonumber(duration) or 3, 0.1), function()
+	close_thread = task.delay(math.max(duration or 3.5, 0.1), function()
 		for index, thread in ipairs(self.threads) do
 			if thread == close_thread then table.remove(self.threads, index) break end
 		end
 		if self.destroyed then return end
-		move_motion(self, notification.motion, 0)
-		local cleanup_thread
-		cleanup_thread = task.delay(0.45, function()
-			for index, thread in ipairs(self.threads) do
-				if thread == cleanup_thread then table.remove(self.threads, index) break end
-			end
-			if frame and frame.Parent then frame:Destroy() end
-			for index, item in ipairs(self.notifications) do
-				if item == notification then
-					table.remove(self.notifications, index)
-					break
-				end
-			end
-			if not self.destroyed then self:_layout_notifications() end
-		end)
-		table.insert(self.threads, cleanup_thread)
+		self:_dismiss_notification(notification)
 	end)
 	table.insert(self.threads, close_thread)
 	return frame

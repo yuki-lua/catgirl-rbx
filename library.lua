@@ -1,4 +1,4 @@
--- poop
+-- miaw :3
 local players = game:GetService("Players")
 local user_input_service = game:GetService("UserInputService")
 local run_service = game:GetService("RunService")
@@ -92,6 +92,101 @@ local logo_themes = {
 		-- glowing pumpkin eyes
 		{52.8267,54.5137,7.2948,7.2948,"FF8C2A"},
 		{85.0456,54.5137,7.2948,7.2948,"FF8C2A"},
+	},
+	Neon = {
+		{46.7477,39.3161,8.5106,39.5137,"00F0FF"},
+		{55.2584,32.6292,35.2584,7.2948,"00F0FF"},
+		{90.5167,39.924,8.5106,8.5106,"00F0FF"},
+		{90.5167,69.7112,8.5106,8.5106,"00F0FF"},
+		{46.7477,78.8298,43.769,7.9027,"00F0FF"},
+		{25.4711,52.0821,9.7264,7.2948,"00F0FF"},
+		{30.3343,56.9453,8.5106,18.845,"00F0FF"},
+		{34.5897,72.7508,8.5106,9.7264,"00F0FF"},
+		{38.845,80.0456,8.5106,6.6869,"00F0FF"},
+		{47.9635,27.1581,7.2948,5.4711,"00F0FF"},
+		{51.6109,23.5106,10.3343,4.8632,"00F0FF"},
+		{60.7295,27.1581,4.8632,5.4711,"00F0FF"},
+		{78.9666,27.1581,4.8632,5.4711,"00F0FF"},
+		{82.614,23.5106,10.9422,4.8632,"00F0FF"},
+		{91.7325,27.1581,7.2948,5.4711,"00F0FF"},
+		{52.8267,54.5137,7.2948,7.2948,"FF2E97"},
+		{85.0456,54.5137,7.2948,7.2948,"FF2E97"},
+	},
+	Sakura = {
+		{46.7477,39.3161,8.5106,39.5137,"FFD1E3"},
+		{55.2584,32.6292,35.2584,7.2948,"FFD1E3"},
+		{90.5167,39.924,8.5106,8.5106,"FFD1E3"},
+		{90.5167,69.7112,8.5106,8.5106,"FFD1E3"},
+		{46.7477,78.8298,43.769,7.9027,"FFD1E3"},
+		{25.4711,52.0821,9.7264,7.2948,"FFD1E3"},
+		{30.3343,56.9453,8.5106,18.845,"FFD1E3"},
+		{34.5897,72.7508,8.5106,9.7264,"FFD1E3"},
+		{38.845,80.0456,8.5106,6.6869,"FFD1E3"},
+		{47.9635,27.1581,7.2948,5.4711,"FF8CB8"},
+		{51.6109,23.5106,10.3343,4.8632,"FF8CB8"},
+		{60.7295,27.1581,4.8632,5.4711,"FF8CB8"},
+		{78.9666,27.1581,4.8632,5.4711,"FF8CB8"},
+		{82.614,23.5106,10.9422,4.8632,"FF8CB8"},
+		{91.7325,27.1581,7.2948,5.4711,"FF8CB8"},
+		{52.8267,54.5137,7.2948,7.2948,"D94A7B"},
+		{85.0456,54.5137,7.2948,7.2948,"D94A7B"},
+	},
+	Golden = {
+		{46.7477,39.3161,8.5106,39.5137,"F5C45E"},
+		{55.2584,32.6292,35.2584,7.2948,"F5C45E"},
+		{90.5167,39.924,8.5106,8.5106,"F5C45E"},
+		{90.5167,69.7112,8.5106,8.5106,"F5C45E"},
+		{46.7477,78.8298,43.769,7.9027,"F5C45E"},
+		{25.4711,52.0821,9.7264,7.2948,"F5C45E"},
+		{30.3343,56.9453,8.5106,18.845,"F5C45E"},
+		{34.5897,72.7508,8.5106,9.7264,"F5C45E"},
+		{38.845,80.0456,8.5106,6.6869,"F5C45E"},
+		{47.9635,27.1581,7.2948,5.4711,"FFE08A"},
+		{51.6109,23.5106,10.3343,4.8632,"FFE08A"},
+		{60.7295,27.1581,4.8632,5.4711,"FFE08A"},
+		{78.9666,27.1581,4.8632,5.4711,"FFE08A"},
+		{82.614,23.5106,10.9422,4.8632,"FFE08A"},
+		{91.7325,27.1581,7.2948,5.4711,"FFE08A"},
+		{52.8267,54.5137,7.2948,7.2948,"5A3A0A"},
+		{85.0456,54.5137,7.2948,7.2948,"5A3A0A"},
+	},
+	Arctic = {
+		{46.7477,39.3161,8.5106,39.5137,"E3F4FF"},
+		{55.2584,32.6292,35.2584,7.2948,"E3F4FF"},
+		{90.5167,39.924,8.5106,8.5106,"E3F4FF"},
+		{90.5167,69.7112,8.5106,8.5106,"E3F4FF"},
+		{46.7477,78.8298,43.769,7.9027,"E3F4FF"},
+		{25.4711,52.0821,9.7264,7.2948,"E3F4FF"},
+		{30.3343,56.9453,8.5106,18.845,"E3F4FF"},
+		{34.5897,72.7508,8.5106,9.7264,"E3F4FF"},
+		{38.845,80.0456,8.5106,6.6869,"E3F4FF"},
+		{47.9635,27.1581,7.2948,5.4711,"88C0D0"},
+		{51.6109,23.5106,10.3343,4.8632,"88C0D0"},
+		{60.7295,27.1581,4.8632,5.4711,"88C0D0"},
+		{78.9666,27.1581,4.8632,5.4711,"88C0D0"},
+		{82.614,23.5106,10.9422,4.8632,"88C0D0"},
+		{91.7325,27.1581,7.2948,5.4711,"88C0D0"},
+		{52.8267,54.5137,7.2948,7.2948,"38BDF8"},
+		{85.0456,54.5137,7.2948,7.2948,"38BDF8"},
+	},
+	Void = {
+		{46.7477,39.3161,8.5106,39.5137,"141418"},
+		{55.2584,32.6292,35.2584,7.2948,"141418"},
+		{90.5167,39.924,8.5106,8.5106,"141418"},
+		{90.5167,69.7112,8.5106,8.5106,"141418"},
+		{46.7477,78.8298,43.769,7.9027,"141418"},
+		{25.4711,52.0821,9.7264,7.2948,"141418"},
+		{30.3343,56.9453,8.5106,18.845,"141418"},
+		{34.5897,72.7508,8.5106,9.7264,"141418"},
+		{38.845,80.0456,8.5106,6.6869,"141418"},
+		{47.9635,27.1581,7.2948,5.4711,"2A2A34"},
+		{51.6109,23.5106,10.3343,4.8632,"2A2A34"},
+		{60.7295,27.1581,4.8632,5.4711,"2A2A34"},
+		{78.9666,27.1581,4.8632,5.4711,"2A2A34"},
+		{82.614,23.5106,10.9422,4.8632,"2A2A34"},
+		{91.7325,27.1581,7.2948,5.4711,"2A2A34"},
+		{52.8267,54.5137,7.2948,7.2948,"FFFFFF"},
+		{85.0456,54.5137,7.2948,7.2948,"FFFFFF"},
 	},
 }
 
@@ -643,13 +738,12 @@ function ui_library.new(options)
 	self.theme_name = "Default"
 	self.scale_mode = "Auto"
 	self.custom_scale = 0.88
-	self.custom_tab_width = 218
-	self.custom_row_height = 34
 	self.hud_enabled = true
 	self.watermark_visible = true
 	self.watermark_theme = "Normal"
 	self.array_visible = true
 	self.array_align = "Right"
+	self.array_color_mode = "Default"
 	self.array_case = "Default"
 	self.array_sort = "Longest"
 	self.show_suffix = true
@@ -1021,21 +1115,12 @@ function ui_library:_make_array_item(name)
 	end
 
 	item.slide = make_motion(self, 1, function(value, speed)
-		local align = self.array_align or "Right"
-		if align == "Left" then
-			local left_edge = self.logo_base_x or 8
-			item.x = left_edge - value * (item.width + 24)
-		elseif align == "Center" then
-			local center_x = (design_width - item.width) * 0.5
-			item.x = center_x + value * 40
-		else
-			local right_edge = self.array_right_x or (design_width - 4)
-			item.x = right_edge - item.width + value * (item.width + 24)
-		end
+		local right_edge = self.array_right_x or (design_width - 4)
+		item.x = right_edge - item.width + value * (item.width + 24)
 		place()
 		local smear = math.min(math.abs(speed) * 9, 46)
-		set_position(item.trail, (align == "Left") and -smear or (speed < 0 and item.width - 8 or -smear), 3)
-		set_size(item.trail, align == "Center" and 0 or smear, 21)
+		set_position(item.trail, speed < 0 and item.width - 8 or -smear, 3)
+		set_size(item.trail, smear, 21)
 		item.trail.BackgroundTransparency = 1 - math.min(smear / 90, 0.4)
 		item.frame.Visible = value < 0.98
 	end, 260, 24)
@@ -1047,27 +1132,28 @@ function ui_library:_make_array_item(name)
 end
 
 function ui_library:_update_array_item_text(item, base, suffix)
-	local base_w = text_width(base, 13)
-	local suf_w = #suffix > 0 and text_width(suffix, 13) or 0
-	local total_w = base_w + suf_w
+	local full = base .. suffix
+	local full_w = text_width(full, 13)
+	local body_w = full_w + 22
 	local align = self.array_align or "Right"
-	local body_w = align == "Center" and (total_w + 18) or (total_w + 20)
-	local text_x = align == "Left" and 12 or (align == "Center" and 9 or 7)
 	item.name = base
 	item.suffix = suffix
-	item.text_w = total_w
+	item.text_w = full_w
 	item.width = body_w
-	item.label.Text = base
-	set_position(item.label, text_x, 6)
-	set_size(item.label, math.max(base_w, 1), 16)
-	item.suffix_label.Text = suffix
-	item.suffix_label.Visible = #suffix > 0
-	set_position(item.suffix_label, text_x + base_w, 6)
-	set_size(item.suffix_label, math.max(suf_w, 1), 16)
+	item.label.RichText = true
+	if #suffix > 0 then
+		item.label.Text = base .. '<font color="#' .. self.theme.muted .. '">' .. suffix .. '</font>'
+	else
+		item.label.Text = base
+	end
+	item.label.TextXAlignment = align == "Left" and Enum.TextXAlignment.Left or (align == "Center" and Enum.TextXAlignment.Center or Enum.TextXAlignment.Right)
+	set_position(item.label, 8, 6)
+	set_size(item.label, math.max(body_w - 18, 1), 16)
+	item.suffix_label.Visible = false
 	set_size(item.frame, body_w, 27)
 	set_size(item.body, body_w, 27)
-	item.bar.Visible = align ~= "Center"
-	set_position(item.bar, align == "Left" and 3 or (body_w - 6.5), 4)
+	item.bar.Visible = true
+	set_position(item.bar, body_w - 6.5, 4)
 	if item.slide then
 		item.slide.apply(item.slide.value, item.slide.velocity)
 	end
@@ -1242,10 +1328,14 @@ function ui_library:_start_render()
 		end
 
 		for _, item in pairs(self.array_items) do
-			item.bar.BackgroundColor3 = color(self.theme.accent):Lerp(
-				color(self.theme.accent_alt),
-				0.5 + 0.5 * math.sin(self.clock * 3 - (item.index or 0) * 0.6)
-			)
+			if self.array_color_mode == "Static" then
+				item.bar.BackgroundColor3 = color(self.theme.accent)
+			else
+				item.bar.BackgroundColor3 = color(self.theme.accent):Lerp(
+					color(self.theme.accent_alt),
+					0.5 + 0.5 * math.sin(self.clock * 3 - (item.index or 0) * 0.6)
+				)
+			end
 		end
 
 		if self.logo then
@@ -1301,9 +1391,9 @@ function ui_library:create_section(title, options)
 	end
 	local column = (index - 1) % 4
 	local row = math.floor((index - 1) / 4)
-	local x = tonumber(options.x) or (155 + column * 234)
+	local x = tonumber(options.x) or (148 + column * 256)
 	local y = tonumber(options.y) or (168 - column * 20 + row * 140)
-	local width = math.max(tonumber(options.width) or 218, 200)
+	local width = math.max(tonumber(options.width) or 242, 220)
 
 	local panel = setmetatable({
 		ui = self,
@@ -1372,7 +1462,7 @@ function ui_library:create_section(title, options)
 end
 
 function section_methods:layout()
-	local row_h = (self.ui.scale_mode == "Custom" and self.ui.custom_row_height) or 34
+	local row_h = 34
 	local y = 6
 	for _, module in ipairs(self.modules) do
 		set_position(module.row, 10, y)
@@ -1471,7 +1561,7 @@ function section_methods:create_toggle(options)
 		module:set_open(module.open_motion.target < 0.5)
 	end, module)
 	
-	local label_cap = 12
+	local label_cap = 11.5
 	local label = draw_text(ui, row, module.name, 8, 10, label_cap, ui.theme.text, "L", 100)
 	module.label = label
 	local plus = make_box(ui, row, 120, 10.5, 13, 13, ui.theme.row, 1, 3)
@@ -1512,7 +1602,7 @@ function section_methods:create_toggle(options)
 	end, 420, 16)
 
 	function module:_layout_row()
-		local row_h = (ui.scale_mode == "Custom" and ui.custom_row_height) or 34
+		local row_h = 34
 		local row_w = self.section.width - 20
 		set_size(module.row, row_w, row_h)
 		if module.glow then set_size(module.glow, row_w, row_h) end
@@ -1541,10 +1631,10 @@ function section_methods:create_toggle(options)
 	end
 
 	function module:_redraw_key()
-		local current = ui.binding == module and string.rep(".", 1 + math.floor((os.clock() * 4) % 3)) or module.keybind or "NONE"
+		local current = ui.binding == module and string.rep(".", 1 + math.floor((os.clock() * 4) % 3)) or module.keybind or "-"
 		if current == module.shown_key then return end
 		module.shown_key = current
-		local width = math.max(text_width(current, 9) + 8, 24)
+		local width = math.max(text_width(current, 9) + 8, 22)
 		set_size(key_box, width, 17)
 		module.key_x = self.section.width - 74 - width
 		set_position(key_box, module.key_x, 8.5)
@@ -1614,9 +1704,9 @@ function module_methods:set_enabled(enabled, silent)
 	if not silent then
 		if not self.builtin and self.ui.hud_enabled ~= false then
 			if enabled then
-				self.ui:notify("enable", "Toggle", self.name .. " enabled", "Module activated", 2.8)
+				self.ui:notify("enable", "Toggle", self.name .. " enabled", "Module activated", 1.6)
 			else
-				self.ui:notify("disable", "Toggle", self.name .. " disabled", "Module deactivated", 2.8)
+				self.ui:notify("disable", "Toggle", self.name .. " disabled", "Module deactivated", 1.6)
 			end
 		end
 		call_callback(self.ui, self.callback, enabled)
@@ -2602,7 +2692,7 @@ end
 function ui_library:_build_builtin_settings()
 	local client_sec = self:create_section("Client", {
 		id = "_builtin_client",
-		x = design_width - 234,
+		x = design_width - 256,
 		y = 72,
 	})
 
@@ -2627,26 +2717,9 @@ function ui_library:_build_builtin_settings()
 		callback = function(val) self:set_font(val, "gui") end,
 	})
 
-	local scale_slider, width_slider, height_slider
-	local function apply_panel_dims()
-		local target_w = (self.scale_mode == "Custom" and self.custom_tab_width) or 218
-		for _, panel in ipairs(self.panels) do
-			panel.width = target_w
-			if panel.header then set_size(panel.header, target_w - 3, 42) end
-			if panel.drag_area_button then set_size(panel.drag_area_button, target_w, 44) end
-			if panel.content then set_size(panel.content, target_w, 756) end
-			for _, mod in ipairs(panel.modules) do
-				if mod._layout_row then mod:_layout_row() end
-				if mod.drawer then mod:_reflow_drawer() end
-			end
-			panel:layout()
-		end
-	end
+	local scale_slider
 	local function refresh_scale_controls(mode)
-		local show = (mode == "Custom")
-		if scale_slider then scale_slider:set_visible(show) end
-		if width_slider then width_slider:set_visible(show) end
-		if height_slider then height_slider:set_visible(show) end
+		if scale_slider then scale_slider:set_visible(mode == "Custom") end
 	end
 	clickgui_mod:create_dropdown({
 		id = "_builtin_scale_mode",
@@ -2657,7 +2730,6 @@ function ui_library:_build_builtin_settings()
 		callback = function(val)
 			self.scale_mode = val
 			refresh_scale_controls(val)
-			apply_panel_dims()
 			if self.fit_viewport then self.fit_viewport() end
 		end,
 	})
@@ -2675,34 +2747,6 @@ function ui_library:_build_builtin_settings()
 			if self.scale_mode == "Custom" and self.fit_viewport then
 				self.fit_viewport()
 			end
-		end,
-	})
-	width_slider = clickgui_mod:create_slider({
-		id = "_builtin_tab_width",
-		name = "Tab Width",
-		min = 200,
-		max = 300,
-		default = self.custom_tab_width,
-		step = 2,
-		format = "%.0f",
-		fire_initial = false,
-		callback = function(val)
-			self.custom_tab_width = val
-			if self.scale_mode == "Custom" then apply_panel_dims() end
-		end,
-	})
-	height_slider = clickgui_mod:create_slider({
-		id = "_builtin_row_height",
-		name = "Row Height",
-		min = 28,
-		max = 44,
-		default = self.custom_row_height,
-		step = 1,
-		format = "%.0f",
-		fire_initial = false,
-		callback = function(val)
-			self.custom_row_height = val
-			if self.scale_mode == "Custom" then apply_panel_dims() end
 		end,
 	})
 
@@ -2813,7 +2857,7 @@ function ui_library:_build_builtin_settings()
 	hud_mod:create_dropdown({
 		id = "_builtin_watermark_theme",
 		name = "Logo Theme",
-		items = {"Normal", "Christmas", "Halloween"},
+		items = {"Normal", "Christmas", "Halloween", "Neon", "Sakura", "Golden", "Arctic", "Void"},
 		default = "Normal",
 		fire_initial = true,
 		callback = function(val)
@@ -2840,6 +2884,16 @@ function ui_library:_build_builtin_settings()
 		callback = function(val)
 			self.array_align = val
 			self:_refresh_array_list()
+		end,
+	})
+	hud_mod:create_dropdown({
+		id = "_builtin_array_color",
+		name = "Array Color",
+		items = {"Default", "Static"},
+		default = self.array_color_mode,
+		fire_initial = true,
+		callback = function(val)
+			self.array_color_mode = val
 		end,
 	})
 	hud_mod:create_dropdown({

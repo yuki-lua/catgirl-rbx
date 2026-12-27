@@ -17,90 +17,6 @@ module_methods.__index = module_methods
 local control_methods = {}
 control_methods.__index = control_methods
 
-local font = {
-	["A"] = {5, {{1,0,3,1},{0,1,1,6},{4,1,1,6},{1,3,3,1}}},
-	["B"] = {5, {{0,0,4,1},{0,1,1,6},{4,1,1,2},{1,3,3,1},{4,4,1,2},{1,6,3,1}}},
-	["C"] = {5, {{1,0,4,1},{0,1,1,5},{1,6,4,1}}},
-	["D"] = {5, {{0,0,4,1},{0,1,1,6},{4,1,1,5},{1,6,3,1}}},
-	["E"] = {5, {{0,0,5,1},{0,1,1,6},{1,3,3,1},{1,6,4,1}}},
-	["F"] = {5, {{0,0,5,1},{0,1,1,6},{1,3,3,1}}},
-	["G"] = {5, {{1,0,4,1},{0,1,1,5},{3,3,2,1},{4,4,1,2},{1,6,3,1}}},
-	["H"] = {5, {{0,0,1,7},{4,0,1,7},{1,3,3,1}}},
-	["I"] = {3, {{0,0,3,1},{1,1,1,6},{0,6,1,1},{2,6,1,1}}},
-	["J"] = {5, {{2,0,3,1},{3,1,1,5},{0,5,1,1},{1,6,2,1}}},
-	["K"] = {5, {{0,0,1,7},{4,0,1,1},{3,1,1,1},{2,2,1,1},{1,3,1,1},{2,4,1,1},{3,5,1,1},{4,6,1,1}}},
-	["L"] = {5, {{0,0,1,7},{1,6,4,1}}},
-	["M"] = {5, {{0,0,1,7},{4,0,1,7},{1,1,1,1},{3,1,1,1},{2,2,1,2}}},
-	["N"] = {5, {{0,0,1,7},{4,0,1,7},{1,1,1,2},{2,3,1,1},{3,4,1,2}}},
-	["O"] = {5, {{1,0,3,1},{0,1,1,5},{4,1,1,5},{1,6,3,1}}},
-	["P"] = {5, {{0,0,4,1},{0,1,1,6},{4,1,1,2},{1,3,3,1}}},
-	["Q"] = {5, {{1,0,3,1},{0,1,1,5},{4,1,1,4},{2,4,1,1},{3,5,1,1},{1,6,2,1},{4,6,1,1}}},
-	["R"] = {5, {{0,0,4,1},{0,1,1,6},{4,1,1,2},{1,3,3,1},{2,4,1,1},{3,5,1,1},{4,6,1,1}}},
-	["S"] = {5, {{1,0,4,1},{0,1,1,2},{1,3,3,1},{4,4,1,2},{0,6,4,1}}},
-	["T"] = {5, {{0,0,5,1},{2,1,1,6}}},
-	["U"] = {5, {{0,0,1,6},{4,0,1,6},{1,6,3,1}}},
-	["V"] = {5, {{0,0,1,4},{4,0,1,4},{1,4,1,2},{3,4,1,2},{2,6,1,1}}},
-	["W"] = {5, {{0,0,1,7},{4,0,1,7},{2,3,1,2},{1,5,1,1},{3,5,1,1}}},
-	["X"] = {5, {{0,0,1,2},{4,0,1,2},{1,2,1,1},{3,2,1,1},{2,3,1,1},{1,4,1,1},{3,4,1,1},{0,5,1,2},{4,5,1,2}}},
-	["Y"] = {5, {{0,0,1,2},{4,0,1,2},{1,2,1,1},{3,2,1,1},{2,3,1,4}}},
-	["Z"] = {5, {{0,0,5,1},{4,1,1,1},{3,2,1,1},{2,3,1,1},{1,4,1,1},{0,5,1,1},{0,6,5,1}}},
-	["a"] = {5, {{1,2,3,1},{4,3,1,4},{1,4,3,1},{0,5,1,1},{1,6,3,1}}},
-	["b"] = {5, {{0,0,1,7},{1,2,3,1},{4,3,1,3},{1,6,3,1}}},
-	["c"] = {5, {{1,2,4,1},{0,3,1,3},{1,6,4,1}}},
-	["d"] = {5, {{4,0,1,7},{1,2,3,1},{0,3,1,3},{1,6,3,1}}},
-	["e"] = {5, {{1,2,3,1},{0,3,1,3},{4,3,1,2},{1,4,3,1},{1,6,4,1}}},
-	["f"] = {4, {{2,0,2,1},{1,1,1,6},{0,2,1,1},{2,2,2,1}}},
-	["g"] = {5, {{1,2,4,1},{0,3,1,3},{4,3,1,5},{1,6,3,1},{1,8,3,1}}},
-	["h"] = {5, {{0,0,1,7},{1,2,3,1},{4,3,1,4}}},
-	["i"] = {3, {{1,0,1,1},{0,2,2,1},{1,3,1,4},{0,6,1,1},{2,6,1,1}}},
-	["j"] = {3, {{2,0,1,1},{1,2,2,1},{2,3,1,5},{0,8,2,1}}},
-	["k"] = {4, {{0,0,1,7},{3,2,1,1},{2,3,1,1},{1,4,1,1},{2,5,1,1},{3,6,1,1}}},
-	["l"] = {3, {{0,0,2,1},{1,1,1,6},{2,6,1,1}}},
-	["m"] = {5, {{0,2,2,1},{3,2,1,1},{0,3,1,4},{2,3,1,4},{4,3,1,4}}},
-	["n"] = {5, {{0,2,4,1},{0,3,1,4},{4,3,1,4}}},
-	["o"] = {5, {{1,2,3,1},{0,3,1,3},{4,3,1,3},{1,6,3,1}}},
-	["p"] = {5, {{0,2,4,1},{0,3,1,6},{4,3,1,3},{1,6,3,1}}},
-	["q"] = {5, {{1,2,4,1},{0,3,1,3},{4,3,1,6},{1,6,3,1}}},
-	["r"] = {4, {{0,2,1,5},{2,2,2,1},{1,3,1,1}}},
-	["s"] = {5, {{1,2,4,1},{0,3,1,1},{1,4,3,1},{4,5,1,1},{0,6,4,1}}},
-	["t"] = {4, {{1,0,1,6},{0,2,1,1},{2,2,2,1},{2,6,2,1}}},
-	["u"] = {5, {{0,2,1,4},{4,2,1,5},{1,6,3,1}}},
-	["v"] = {5, {{0,2,1,3},{4,2,1,3},{1,5,1,1},{3,5,1,1},{2,6,1,1}}},
-	["w"] = {5, {{0,2,1,4},{4,2,1,4},{2,3,1,3},{1,6,1,1},{3,6,1,1}}},
-	["x"] = {5, {{0,2,1,1},{4,2,1,1},{1,3,1,1},{3,3,1,1},{2,4,1,1},{1,5,1,1},{3,5,1,1},{0,6,1,1},{4,6,1,1}}},
-	["y"] = {5, {{0,2,1,4},{4,2,1,6},{1,6,3,1},{1,8,3,1}}},
-	["z"] = {5, {{0,2,5,1},{3,3,1,1},{2,4,1,1},{1,5,1,1},{0,6,5,1}}},
-	["0"] = {5, {{1,0,3,1},{0,1,1,5},{4,1,1,5},{3,2,1,1},{2,3,1,1},{1,4,1,1},{1,6,3,1}}},
-	["1"] = {3, {{1,0,1,7},{0,1,1,1},{0,6,1,1},{2,6,1,1}}},
-	["2"] = {5, {{1,0,3,1},{0,1,1,1},{4,1,1,2},{3,3,1,1},{2,4,1,1},{1,5,1,2},{0,6,1,1},{2,6,3,1}}},
-	["3"] = {5, {{0,0,4,1},{4,1,1,2},{1,3,3,1},{4,4,1,2},{0,6,4,1}}},
-	["4"] = {5, {{0,0,1,4},{3,0,1,7},{1,3,2,1},{4,3,1,1}}},
-	["5"] = {5, {{0,0,5,1},{0,1,1,2},{1,2,3,1},{4,3,1,3},{0,5,1,1},{1,6,3,1}}},
-	["6"] = {5, {{1,0,3,1},{0,1,1,5},{1,3,3,1},{4,4,1,2},{1,6,3,1}}},
-	["7"] = {5, {{0,0,5,1},{4,1,1,1},{3,2,1,1},{2,3,1,1},{1,4,1,3}}},
-	["8"] = {5, {{1,0,3,1},{0,1,1,2},{4,1,1,2},{1,3,3,1},{0,4,1,2},{4,4,1,2},{1,6,3,1}}},
-	["9"] = {5, {{1,0,3,1},{0,1,1,2},{4,1,1,5},{1,3,3,1},{1,6,3,1}}},
-	["+"] = {5, {{2,1,1,5},{0,3,5,1}}},
-	["."] = {1, {{0,6,1,1}}},
-	[","] = {2, {{0,6,1,1},{0,7,1,1}}},
-	[":"] = {1, {{0,2,1,1},{0,6,1,1}}},
-	[";"] = {2, {{0,2,1,1},{0,6,1,1},{0,7,1,1}}},
-	["!"] = {1, {{0,0,1,4},{0,6,1,1}}},
-	["?"] = {5, {{1,0,3,1},{0,1,1,1},{4,1,1,2},{2,3,1,1},{2,4,1,1},{2,6,1,1}}},
-	["-"] = {4, {{0,3,4,1}}},
-	["_"] = {5, {{0,7,5,1}}},
-	["/"] = {5, {{4,0,1,2},{3,2,1,1},{2,3,1,1},{1,4,1,1},{0,5,1,2}}},
-	["\\"] = {5, {{0,0,1,2},{1,2,1,1},{2,3,1,1},{3,4,1,1},{4,5,1,2}}},
-	["%"] = {5, {{0,0,2,2},{4,0,1,2},{3,2,1,1},{2,3,1,1},{1,4,1,1},{0,5,1,2},{3,5,2,2}}},
-	["("] = {3, {{2,0,1,1},{1,1,1,5},{2,6,1,1}}},
-	[")"] = {3, {{0,0,1,1},{1,1,1,5},{0,6,1,1}}},
-	["["] = {3, {{1,0,2,1},{1,1,1,5},{1,6,2,1}}},
-	["]"] = {3, {{0,0,2,1},{1,1,1,5},{0,6,2,1}}},
-	["="] = {5, {{0,2,5,1},{0,5,5,1}}},
-	["#"] = {5, {{1,0,1,7},{3,0,1,7},{0,2,5,1},{0,5,5,1}}},
-	[" "] = {3, {}},
-}
-
 local logo_shapes = {
 	{46.7477,39.3161,8.5106,39.5137,"F6F7F9"},
 	{55.2584,32.6292,35.2584,7.2948,"F6F7F9"},
@@ -120,6 +36,9 @@ local logo_shapes = {
 	{52.8267,54.5137,7.2948,7.2948,"C98793"},
 	{85.0456,54.5137,7.2948,7.2948,"C98793"},
 }
+
+local logo_min_x = 25.4711
+local logo_min_y = 23.5106
 
 local default_theme = {
 	panel = "2B343E",
@@ -159,18 +78,8 @@ local function set_size(object, width, height)
 	object.Size = UDim2.fromOffset(round_px(width), round_px(height))
 end
 
-local function text_units(value)
-	local units = 0
-	for index = 1, #value do
-		local character = value:sub(index, index)
-		local glyph = font[character] or font["?"]
-		units += character == " " and 3 or glyph[1] + 1
-	end
-	return math.max(units - 1, 0)
-end
-
 local function text_width(value, cap)
-	return text_units(value) * cap * 0.127
+	return #tostring(value or "") * cap * 0.58
 end
 
 local function fit_text(value, cap, maximum_width)
@@ -249,37 +158,25 @@ local function draw_text(ui, parent, value, x, y, cap, hex_color, align, fixed_w
 	if align == "R" then
 		x -= width
 	end
-	local holder = make_instance(ui, "Frame", parent, x, y, width, cap)
-	local units = text_units(value)
-	if units <= 0 then
-		return holder
+	local label = make_instance(ui, "TextLabel", parent, x, y, width, cap)
+	label.BackgroundTransparency = 1
+	label.Text = value
+	label.Font = Enum.Font.Code
+	label.TextSize = round_px(cap * 0.95)
+	label.TextColor3 = color(hex_color or ui.theme.text)
+	if align == "R" then
+		label.TextXAlignment = Enum.TextXAlignment.Right
+	elseif align == "C" then
+		label.TextXAlignment = Enum.TextXAlignment.Center
+	else
+		label.TextXAlignment = Enum.TextXAlignment.Left
 	end
-	local unit_width = cap * 0.127
-	local unit_height = cap / 7
-	local start_x = 0
-	if align == "R" and fixed_width and natural_width < fixed_width then
-		start_x = fixed_width - natural_width
-	end
-	local cursor_x = 0
-	for index = 1, #value do
-		local character = value:sub(index, index)
-		local glyph = font[character] or font["?"]
-		if character ~= " " then
-			for _, rectangle in ipairs(glyph[2]) do
-				make_box(
-					ui,
-					holder,
-					start_x + (cursor_x + rectangle[1]) * unit_width,
-					rectangle[2] * unit_height,
-					rectangle[3] * unit_width,
-					rectangle[4] * unit_height,
-					hex_color or ui.theme.text
-				)
-			end
-		end
-		cursor_x += character == " " and 3 or glyph[1] + 1
-	end
-	return holder
+	label.TextYAlignment = Enum.TextYAlignment.Center
+	label.TextWrapped = false
+	label.TextTruncate = Enum.TextTruncate.AtEnd
+	label.ClipsDescendants = true
+	label.RichText = false
+	return label
 end
 
 local function make_motion(ui, initial_value, apply, stiffness, damping)
@@ -309,7 +206,6 @@ local function connect(ui, signal, callback, owner)
 	})
 	return connection
 end
-
 
 local function call_callback(ui, callback, ...)
 	if type(callback) ~= "function" or ui.destroyed then return end
@@ -439,7 +335,7 @@ function ui_library.new(options)
 	self.save_delay = tonumber(options.save_delay) or 0.75
 	self.save_thread = nil
 	self.save_scheduled = nil
-	self.toggle_key = options.toggle_key
+	self.toggle_key = options.toggle_key or "RightShift"
 	self.config = {version = 1, modules = {}}
 	self.legacy_modules = nil
 
@@ -469,6 +365,23 @@ function ui_library.new(options)
 	ui_scale.Parent = root
 	self.ui_scale = ui_scale
 
+	local click_gui = Instance.new("Frame")
+	click_gui.Name = "click_gui"
+	click_gui.BackgroundTransparency = 1
+	click_gui.BorderSizePixel = 0
+	click_gui.Size = UDim2.fromOffset(round_px(design_width), round_px(design_height))
+	click_gui.Parent = root
+	self.click_gui = click_gui
+
+	local hud = Instance.new("Frame")
+	hud.Name = "hud"
+	hud.BackgroundTransparency = 1
+	hud.BorderSizePixel = 0
+	hud.Size = UDim2.fromScale(1, 1)
+	hud.ZIndex = 100
+	hud.Parent = screen_gui
+	self.hud = hud
+
 	local function fit_viewport()
 		local camera = workspace_service.CurrentCamera
 		if not camera then return end
@@ -476,7 +389,11 @@ function ui_library.new(options)
 		local inset = gui_service:GetGuiInset()
 		local usable_width = math.max(viewport.X - inset.X, 1)
 		local usable_height = math.max(viewport.Y - inset.Y, 1)
-		ui_scale.Scale = math.min(usable_width / design_width, usable_height / design_height) / pixel_scale
+		local scale = math.min(usable_width / design_width, usable_height / design_height) / pixel_scale
+		ui_scale.Scale = scale
+		if self.logo_scale then
+			self.logo_scale.Scale = scale
+		end
 	end
 	self.fit_viewport = fit_viewport
 
@@ -584,17 +501,28 @@ function ui_library:_start_auto_save()
 end
 
 function ui_library:_build_logo()
-	local logo = make_instance(self, "Frame", self.root, 0, 0, 120, 100)
+	local logo = Instance.new("Frame")
 	logo.Name = "logo"
+	logo.BackgroundTransparency = 1
+	logo.BorderSizePixel = 0
+	logo.Size = UDim2.fromOffset(round_px(120), round_px(100))
+	logo.Position = UDim2.fromOffset(10, 8)
+	logo.Parent = self.hud
 	self.logo = logo
+
+	local logo_scale = Instance.new("UIScale")
+	logo_scale.Parent = logo
+	logo_scale.Scale = self.ui_scale.Scale
+	self.logo_scale = logo_scale
+
 	for pass = 1, 2 do
 		for _, rectangle in ipairs(logo_shapes) do
 			local shift = pass == 1 and 2.5 or 0
 			make_box(
 				self,
 				logo,
-				rectangle[1] + shift,
-				rectangle[2] + shift,
+				rectangle[1] - logo_min_x + shift,
+				rectangle[2] - logo_min_y + shift,
 				rectangle[3],
 				rectangle[4],
 				pass == 1 and self.theme.shadow or rectangle[5],
@@ -612,18 +540,19 @@ end
 
 function ui_library:_make_array_item(name)
 	local width = text_width(name, 13)
+	local item_height = 31
 	local item = {
 		name = name,
-		width = width + 22,
+		width = width + 16,
 		x = 0,
 		y = 715,
 	}
-	item.frame = make_instance(self, "Frame", self.array_list, design_width, 715, item.width, 27)
-	item.trail = make_box(self, item.frame, 0, 3, 0, 21, self.theme.accent, 0, 4)
-	item.body = make_box(self, item.frame, 0, 0, width + 15, 27, self.theme.panel, 0.96, 4)
+	item.frame = make_instance(self, "Frame", self.array_list, design_width, 715, item.width, item_height)
+	item.trail = make_box(self, item.frame, 0, 3, 0, item_height - 6, self.theme.accent, 0, 4)
+	item.body = make_box(self, item.frame, 0, 0, width + 10, item_height, self.theme.panel, 0.96, 4)
 	make_stroke(self, item.body, self.theme.shadow, 0.15, 2)
-	item.bar = make_box(self, item.frame, width + 16, 0, 6, 27, self.theme.accent, 1, 2)
-	draw_text(self, item.frame, name, 8, 7, 13)
+	item.bar = make_box(self, item.frame, width + 11, 0, 5, item_height, self.theme.accent, 1, 2)
+	draw_text(self, item.frame, name, 8, 9, 13)
 
 	local function place()
 		set_position(item.frame, item.x, item.y)
@@ -633,8 +562,8 @@ function ui_library:_make_array_item(name)
 		item.x = 1330 - item.width + value * (item.width + 24)
 		place()
 		local smear = math.min(math.abs(speed) * 9, 46)
-		set_position(item.trail, speed < 0 and width + 10 or -smear, 3)
-		set_size(item.trail, smear, 21)
+		set_position(item.trail, speed < 0 and width + 8 or -smear, 3)
+		set_size(item.trail, smear, item_height - 6)
 		item.trail.BackgroundTransparency = 1 - math.min(smear / 90, 0.4)
 		item.frame.Visible = value < 0.98
 	end, 260, 24)
@@ -661,7 +590,7 @@ function ui_library:_refresh_array_list()
 		return width_a < width_b
 	end)
 
-	local pitch = math.min(29.5, 736 / math.max(#shown, 1))
+	local pitch = math.min(33, 736 / math.max(#shown, 1))
 	for index, module in ipairs(shown) do
 		local item = self.array_items[module.id]
 		if not item then
@@ -687,7 +616,7 @@ function ui_library:_bind_input()
 		if self.destroyed then return end
 		if self.toggle_key and input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode.Name == self.toggle_key then
 			if not user_input_service:GetFocusedTextBox() then
-				self:set_visible(not self.root.Visible)
+				self:set_visible(not self.click_gui.Visible)
 			end
 			return
 		end
@@ -751,7 +680,7 @@ end
 
 function ui_library:_start_render()
 	connect(self, run_service.RenderStepped, function(delta_time)
-		if self.destroyed or not self.root.Visible then return end
+		if self.destroyed then return end
 		delta_time = math.min(delta_time, 1 / 30)
 		self.clock += delta_time
 
@@ -796,7 +725,7 @@ function ui_library:_start_render()
 		end
 
 		if self.logo then
-			set_position(self.logo, 0, math.sin(self.clock * 2) * 2)
+			self.logo.Position = UDim2.fromOffset(10, 8 + math.sin(self.clock * 2) * 3)
 		end
 		if self.binding then
 			self.binding:_redraw_key()
@@ -806,11 +735,14 @@ end
 
 function ui_library:set_visible(visible)
 	if self.destroyed then return end
-	self.root.Visible = visible == true
+	self.click_gui.Visible = visible == true
+	self.binding = nil
+	self.panel_drag = nil
+	self.dragging = nil
 end
 
 function ui_library:toggle_visible()
-	self:set_visible(not self.root.Visible)
+	self:set_visible(not self.click_gui.Visible)
 end
 
 function ui_library:create_section(title, options)
@@ -841,10 +773,10 @@ function ui_library:create_section(title, options)
 	}, section_methods)
 
 	for ghost_index = 3, 1, -1 do
-		panel.ghosts[ghost_index] = make_box(self, self.root, x, y, width, 100, self.theme.accent, 0, 10)
+		panel.ghosts[ghost_index] = make_box(self, self.click_gui, x, y, width, 100, self.theme.accent, 0, 10)
 	end
 
-	panel.frame = make_instance(self, "Frame", self.root, x, y, width, 100)
+	panel.frame = make_instance(self, "Frame", self.click_gui, x, y, width, 100)
 	panel.frame.Name = "section_" .. panel.id
 	for _, thickness in ipairs({7.5, 5, 2.5}) do
 		local shade = make_box(self, panel.frame, 0, 3, width, 100, self.theme.shadow, 0, 8)
@@ -1149,15 +1081,19 @@ function module_methods:_reflow_drawer()
 		return
 	end
 	if not self.drawer then return end
-	local y = 8
+	local body_width = self.section.width - 22
+	local control_width = math.max(self.section.width - 56, 150)
+	local control_x = math.floor((body_width - control_width) / 2 + 0.5)
+	local y = 10
+	local gap = 6
 	for _, control in ipairs(self.controls) do
 		if control.frame then
-			set_position(control.frame, 8, y)
-			set_size(control.frame, self.section.width - 36, control:get_height())
+			set_position(control.frame, control_x, y)
+			set_size(control.frame, control_width, control:get_height())
 		end
-		y += control:get_height()
+		y += control:get_height() + gap
 	end
-	self.drawer_height = y + 8
+	self.drawer_height = y + 4
 	set_size(self.drawer, self.section.width - 20, self.drawer_height)
 	set_size(self.drawer_body, self.section.width - 22, self.drawer_height - 2)
 	self.section:layout()
@@ -1326,7 +1262,9 @@ end
 
 function control_methods:_build(parent, owner)
 	local ui = self.ui
-	local frame = make_instance(ui, "Frame", parent, 8, 0, self.module.section.width - 36, self:get_height())
+	local frame_width = math.max(self.module.section.width - 56, 150)
+	self.frame_width = frame_width
+	local frame = make_instance(ui, "Frame", parent, 0, 0, frame_width, self:get_height())
 	frame.BackgroundTransparency = 1
 	self.frame = frame
 
@@ -1345,7 +1283,7 @@ end
 
 function control_methods:_build_slider(frame, owner)
 	local ui = self.ui
-	local frame_width = self.module.section.width - 36
+	local frame_width = self.frame_width or (self.module.section.width - 56)
 	local pad = 9
 	local usable = frame_width - pad * 2
 
@@ -1399,7 +1337,7 @@ end
 
 function control_methods:_build_mini_toggle(frame, owner)
 	local ui = self.ui
-	local frame_width = self.module.section.width - 36
+	local frame_width = self.frame_width or (self.module.section.width - 56)
 	local pad = 9
 	local checkbox_x = frame_width - pad - 14
 
@@ -1420,9 +1358,9 @@ end
 
 function control_methods:_build_dropdown(frame, owner)
 	local ui = self.ui
-	local frame_width = self.module.section.width - 36
+	local frame_width = self.frame_width or (self.module.section.width - 56)
 	local pad = 9
-	local dd_x = 95
+	local dd_x = 84
 	local dd_width = frame_width - pad - dd_x
 	if dd_width < 60 then dd_width = 60 end
 
@@ -1485,9 +1423,9 @@ end
 
 function control_methods:_build_textbox(frame, owner)
 	local ui = self.ui
-	local frame_width = self.module.section.width - 36
+	local frame_width = self.frame_width or (self.module.section.width - 56)
 	local pad = 9
-	local dd_x = 95
+	local dd_x = 84
 	local dd_width = frame_width - pad - dd_x
 	if dd_width < 60 then dd_width = 60 end
 
@@ -1498,8 +1436,8 @@ function control_methods:_build_textbox(frame, owner)
 	input.BackgroundTransparency = 1
 	input.ClearTextOnFocus = false
 	input.ClipsDescendants = true
-	input.Font = Enum.Font.Arcade
-	input.TextSize = round_px(11)
+	input.Font = Enum.Font.Code
+	input.TextSize = round_px(10.5)
 	input.TextColor3 = color(ui.theme.text)
 	input.PlaceholderColor3 = color(ui.theme.muted)
 	input.PlaceholderText = self.options.placeholder or "Type..."
@@ -1521,7 +1459,7 @@ end
 
 function control_methods:_build_color_picker(frame, owner)
 	local ui = self.ui
-	local frame_width = self.module.section.width - 36
+	local frame_width = self.frame_width or (self.module.section.width - 56)
 	local pad = 9
 	local usable = frame_width - pad * 2
 	local hue, saturation, value = Color3.fromHex(self.value):ToHSV()

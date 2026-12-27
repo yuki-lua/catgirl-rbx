@@ -133,18 +133,110 @@ local function set_size(object, width, height)
 end
 
 local font_options = {
+	Gotham = Enum.Font.Gotham,
 	GothamMedium = Enum.Font.GothamMedium,
 	GothamSemibold = Enum.Font.GothamSemibold,
 	GothamBold = Enum.Font.GothamBold,
+	SourceSans = Enum.Font.SourceSans,
 	SourceSansSemibold = Enum.Font.SourceSansSemibold,
+	SourceSansBold = Enum.Font.SourceSansBold,
+	Roboto = Enum.Font.Roboto,
 	RobotoMono = Enum.Font.RobotoMono,
 	Ubuntu = Enum.Font.Ubuntu,
 	Nunito = Enum.Font.Nunito,
 	Code = Enum.Font.Code,
 	FredokaOne = Enum.Font.FredokaOne,
+	Oswald = Enum.Font.Oswald,
+	Merriweather = Enum.Font.Merriweather,
+	Jura = Enum.Font.Jura,
+	Michroma = Enum.Font.Michroma,
+	SciFi = Enum.Font.SciFi,
+	IndieFlower = Enum.Font.IndieFlower,
+	PermanentMarker = Enum.Font.PermanentMarker,
+	Creepster = Enum.Font.Creepster,
 }
-local font_list = {"GothamMedium", "GothamSemibold", "GothamBold", "SourceSansSemibold", "RobotoMono", "Ubuntu", "Nunito", "Code", "FredokaOne"}
+local font_list = {
+	"GothamMedium", "GothamSemibold", "GothamBold", "Gotham",
+	"SourceSansSemibold", "SourceSansBold", "SourceSans",
+	"Roboto", "RobotoMono", "Ubuntu", "Nunito", "Code",
+	"FredokaOne", "Oswald", "Merriweather", "Jura", "Michroma",
+	"SciFi", "IndieFlower", "PermanentMarker", "Creepster",
+}
 local ui_font = Enum.Font.GothamMedium
+local hud_font = Enum.Font.GothamMedium
+
+local theme_presets = {
+	Default = {
+		panel = "16161A", header = "111115", edge = "2A2A32",
+		row = "1C1C22", row_edge = "272730", row_on = "261E24",
+		on_edge = "E899AE", accent = "F2A6B8", accent_alt = "B8A4F8",
+		text = "F2F2F7", muted = "9898A6", dark = "0F0F13",
+		off = "34343E", knob = "FFFFFF", shadow = "000000",
+	},
+	Catppuccin = {
+		panel = "1E1E2E", header = "181825", edge = "313244",
+		row = "24273A", row_edge = "363A4F", row_on = "3B2B3E",
+		on_edge = "F5C2E7", accent = "CBA6F7", accent_alt = "F5C2E7",
+		text = "CDD6F4", muted = "A6ADC8", dark = "11111B",
+		off = "45475A", knob = "F5E0DC", shadow = "0A0A12",
+	},
+	Nord = {
+		panel = "2E3440", header = "242933", edge = "434C5E",
+		row = "343B48", row_edge = "4C566A", row_on = "35434E",
+		on_edge = "88C0D0", accent = "88C0D0", accent_alt = "81A1C1",
+		text = "ECEFF4", muted = "D8DEE9", dark = "1E222A",
+		off = "4C566A", knob = "ECEFF4", shadow = "14181F",
+	},
+	Dracula = {
+		panel = "282A36", header = "21222C", edge = "44475A",
+		row = "303341", row_edge = "44475A", row_on = "3F2C4A",
+		on_edge = "FF79C6", accent = "BD93F9", accent_alt = "FF79C6",
+		text = "F8F8F2", muted = "B6B9D0", dark = "191A21",
+		off = "44475A", knob = "F8F8F2", shadow = "0E0F14",
+	},
+	TokyoNight = {
+		panel = "1A1B26", header = "13141C", edge = "2F334D",
+		row = "202230", row_edge = "343A55", row_on = "282F4D",
+		on_edge = "7AA2F7", accent = "7AA2F7", accent_alt = "BB9AF7",
+		text = "C0CAF5", muted = "9AA5CE", dark = "101118",
+		off = "3B4261", knob = "FFFFFF", shadow = "08090E",
+	},
+	RosePine = {
+		panel = "191724", header = "12101A", edge = "2E2A3D",
+		row = "1F1D2E", row_edge = "353147", row_on = "3A2433",
+		on_edge = "EBBCBA", accent = "EB6F92", accent_alt = "C4A7E7",
+		text = "E0DEF4", muted = "908CAA", dark = "0E0C14",
+		off = "403D52", knob = "F2E9E1", shadow = "08070B",
+	},
+	Christmas = {
+		panel = "141D18", header = "0F1612", edge = "283B30",
+		row = "1A261F", row_edge = "2E4438", row_on = "331B1E",
+		on_edge = "E05A66", accent = "D9434F", accent_alt = "5BD986",
+		text = "F5F7F5", muted = "A8B8AD", dark = "0B100D",
+		off = "2D4236", knob = "FFFFFF", shadow = "060A08",
+	},
+	Halloween = {
+		panel = "17131E", header = "110D16", edge = "332842",
+		row = "1F1928", row_edge = "3B2F4D", row_on = "332018",
+		on_edge = "FF9B42", accent = "FF8C2A", accent_alt = "9A5CFF",
+		text = "F5EFFA", muted = "B3A4C2", dark = "0D0A12",
+		off = "3A2E4D", knob = "FFF3E6", shadow = "06040A",
+	},
+	Ocean = {
+		panel = "121C24", header = "0D141B", edge = "223645",
+		row = "172530", row_edge = "284154", row_on = "163547",
+		on_edge = "5CE1E6", accent = "38BDF8", accent_alt = "5CE1E6",
+		text = "E8F5FA", muted = "8FB2C4", dark = "0A1015",
+		off = "294052", knob = "FFFFFF", shadow = "05080B",
+	},
+	Sakura = {
+		panel = "1D151B", header = "150F14", edge = "382633",
+		row = "251B22", row_edge = "402B3A", row_on = "3E2232",
+		on_edge = "FFA8C9", accent = "FF8CB8", accent_alt = "FFD1E3",
+		text = "FFF5F9", muted = "C9A5B5", dark = "110B0F",
+		off = "452E3E", knob = "FFFFFF", shadow = "090608",
+	},
+}
 
 local function text_size_px(cap)
 	return math.max(round_px(cap * 1.15), 10)
@@ -271,7 +363,9 @@ local function draw_text(ui, parent, value, x, y, cap, hex_color, align, fixed_w
 	label.TextTruncate = fixed_width and Enum.TextTruncate.AtEnd or Enum.TextTruncate.None
 	label.RichText = false
 	if ui and ui.text_objects then
-		table.insert(ui.text_objects, label)
+		local is_hud = ui._building_hud_text == true
+		label.Font = is_hud and hud_font or ui_font
+		table.insert(ui.text_objects, {obj = label, group = is_hud and "hud" or "gui"})
 	end
 	bind_theme(ui, label, "TextColor3", hex_color or ui.theme.text)
 	return label
@@ -412,7 +506,12 @@ function ui_library.new(options)
 	self.theme = merge_theme(options.theme)
 	self.theme_bindings = {}
 	self.text_objects = {}
-	self.font_name = "GothamMedium"
+	self.gui_font_name = "GothamMedium"
+	self.hud_font_name = "GothamMedium"
+	self.theme_name = "Default"
+	self.scale_mode = "Auto"
+	self.custom_scale = 0.88
+	self.hud_enabled = true
 	self.watermark_visible = true
 	self.watermark_theme = "Normal"
 	self.array_visible = true
@@ -421,9 +520,10 @@ function ui_library.new(options)
 	self.show_suffix = true
 	self.suffix_mode = "Simple"
 	self.suffix_separator = " - "
-	self.target_hud_enabled = false
-	self.target_name_mode = "Display Name"
+	self.target_hud_enabled = true
+	self.target_name_mode = "Display"
 	self.target_huds = {}
+	self._building_hud_text = false
 	self.connections = {}
 	self.threads = {}
 	self.notifications = {}
@@ -526,7 +626,9 @@ function ui_library.new(options)
 		local camera = workspace_service.CurrentCamera
 		if not camera then return end
 		local viewport = camera.ViewportSize
-		ui_scale.Scale = math.min(viewport.X / design_width, viewport.Y / design_height) / pixel_scale
+		local auto_factor = 0.88
+		local factor = (self.scale_mode == "Custom") and math.clamp(tonumber(self.custom_scale) or 0.88, 0.5, 1.4) or auto_factor
+		ui_scale.Scale = (math.min(viewport.X / design_width, viewport.Y / design_height) / pixel_scale) * factor
 		self.logo_base_x = safe_left_x()
 		self.logo_base_y = safe_top_y()
 		self.array_right_x = safe_right_x()
@@ -682,7 +784,7 @@ function ui_library:_render_logo()
 			)
 		end
 	end
-	self.logo.Visible = self.watermark_visible ~= false
+	self.logo.Visible = (self.hud_enabled ~= false) and (self.watermark_visible ~= false)
 end
 
 function ui_library:_build_array_list()
@@ -774,8 +876,10 @@ function ui_library:_make_array_item(name)
 	make_stroke(self, item.body, self.theme.shadow, 0.18, 1.5)
 	item.bar = make_box(self, item.body, body_w - 6, 4, 3.5, 19, self.theme.accent, 1, 2)
 	item.bar.ZIndex = item.body.ZIndex + 2
+	self._building_hud_text = true
 	item.label = draw_text(self, item.body, name, 8, 7, 13, self.theme.text)
 	item.suffix_label = draw_text(self, item.body, "", 8 + width, 7, 13, self.theme.muted)
+	self._building_hud_text = false
 
 	local function place()
 		set_position(item.frame, item.x, item.y)
@@ -823,7 +927,7 @@ end
 
 function ui_library:_refresh_array_list()
 	if self.array_list then
-		self.array_list.Visible = self.array_visible ~= false
+		self.array_list.Visible = (self.hud_enabled ~= false) and (self.array_visible ~= false)
 	end
 	local shown = {}
 	for _, module in ipairs(self.module_order) do
@@ -1013,6 +1117,11 @@ function ui_library:set_visible(visible)
 	self.clickgui_visible = is_visible
 	if self.clickgui then
 		self.clickgui.Visible = is_visible
+	end
+	if self.clickgui_mod and self.clickgui_mod.enabled ~= is_visible then
+		self._syncing_clickgui = true
+		self.clickgui_mod:set_enabled(is_visible, true)
+		self._syncing_clickgui = false
 	end
 	if not is_visible then
 		self.panel_drag = nil
@@ -1339,6 +1448,13 @@ function module_methods:set_enabled(enabled, silent)
 	self:_apply_enabled_visual()
 	self.ui:_queue_save()
 	if not silent then
+		if not self.builtin and self.ui.hud_enabled ~= false then
+			if enabled then
+				self.ui:notify("enable", "Toggle", self.name .. " enabled", "Module activated", 2.8)
+			else
+				self.ui:notify("disable", "Toggle", self.name .. " disabled", "Module deactivated", 2.8)
+			end
+		end
 		call_callback(self.ui, self.callback, enabled)
 	end
 
@@ -1392,13 +1508,22 @@ function module_methods:_reflow_drawer()
 	if not self.drawer then return end
 	local y = 12
 	local control_gap = 8
-	for index, control in ipairs(self.controls) do
+	local visible_controls = {}
+	for _, control in ipairs(self.controls) do
+		if control.visible ~= false then
+			table.insert(visible_controls, control)
+		elseif control.frame then
+			control.frame.Visible = false
+		end
+	end
+	for index, control in ipairs(visible_controls) do
 		if control.frame then
+			control.frame.Visible = true
 			set_position(control.frame, 7, y)
 			set_size(control.frame, self.section.width - 36, control:get_height())
 		end
 		y += control:get_height()
-		if index < #self.controls then
+		if index < #visible_controls then
 			y += control_gap
 		end
 	end
@@ -1561,6 +1686,16 @@ function control_methods:set(value, silent)
 	if not silent then call_callback(self.ui, self.callback, self:get()) end
 end
 
+function control_methods:set_visible(visible)
+	self.visible = visible == true
+	if self.frame then
+		self.frame.Visible = self.visible
+	end
+	if self.module and self.module._reflow_drawer then
+		self.module:_reflow_drawer()
+	end
+end
+
 function control_methods:get_height()
 	if self.kind == "slider" then return 32 end
 	if self.kind == "mini_toggle" then return 22 end
@@ -1577,6 +1712,7 @@ function control_methods:_build(parent, owner)
 	local ui = self.ui
 	local frame = make_instance(ui, "Frame", parent, 7, 0, self.module.section.width - 36, self:get_height())
 	frame.BackgroundTransparency = 1
+	frame.Visible = self.visible ~= false
 	self.frame = frame
 
 	if self.kind == "slider" then
@@ -1925,11 +2061,8 @@ function ui_library:_dismiss_notification(notification)
 	table.insert(self.threads, cleanup_thread)
 end
 
--- Supports both:
---   ui:notify("enable"|"disable"|"warning"|"info", tag, message, detail, duration)
---   ui:notify(title, description, duration)  (legacy fallback)
 function ui_library:notify(arg1, arg2, arg3, arg4, arg5)
-	if self.destroyed then return end
+	if self.destroyed or self.hud_enabled == false then return end
 	local styles = {
 		enable = {color = self.theme.accent, tag = self.theme.accent, px = 1.45, glyph = self.theme.panel, badge = 4},
 		disable = {color = self.theme.accent, tag = self.theme.accent, px = 1.65, glyph = self.theme.panel, badge = 4},
@@ -1980,6 +2113,7 @@ function ui_library:notify(arg1, arg2, arg3, arg4, arg5)
 	local text_x = 44
 	local max_text_w = width - text_x - 10
 	local title_y = detail and #detail > 0 and 10 or 18
+	self._building_hud_text = true
 	if tag and #tag > 0 then
 		local head = "[" .. tag .. "]"
 		local head_w = text_width(head, 11.5)
@@ -1993,6 +2127,7 @@ function ui_library:notify(arg1, arg2, arg3, arg4, arg5)
 	if detail and #detail > 0 then
 		draw_text(self, frame, fit_text(detail, 9.5, max_text_w), text_x, 29, 9.5, self.theme.muted)
 	end
+	self._building_hud_text = false
 
 	local notification = {frame = frame, y = 20, closing = false}
 	notification.motion = make_motion(self, 0, function(value)
@@ -2023,7 +2158,7 @@ function ui_library:create_target_hud(options)
 	options = options or {}
 	local width, height = 246, 68
 	local start_x = tonumber(options.x) or math.floor((design_width - width) * 0.5)
-	local start_y = tonumber(options.y) or math.floor(design_height * 0.65)
+	local start_y = tonumber(options.y) or math.floor((design_height - height) * 0.5)
 
 	local hud = {
 		ui = self,
@@ -2063,7 +2198,9 @@ function ui_library:create_target_hud(options)
 	hud.avatar = avatar
 
 	local bar_x, bar_y, bar_w, bar_h = 68, 36, width - 80, 20
+	self._building_hud_text = true
 	local name_label = draw_text(self, card, "Target", bar_x, 12, 13, self.theme.text, "L", bar_w)
+	self._building_hud_text = false
 	hud.name_label = name_label
 
 	local track = make_box(self, card, bar_x, bar_y, bar_w, bar_h, self.theme.dark, 1, 4)
@@ -2073,7 +2210,8 @@ function ui_library:create_target_hud(options)
 	local fill = make_box(self, track, 0, 0, 0, bar_h, self.theme.accent, 1, 4)
 	local hp_shadow = make_instance(self, "TextLabel", track, 1, 1, bar_w, bar_h)
 	hp_shadow.BackgroundTransparency = 1
-	hp_shadow.Font = ui_font
+	hp_shadow.Font = hud_font
+	table.insert(self.text_objects, {obj = hp_shadow, group = "hud"})
 	hp_shadow.TextSize = text_size_px(9.5)
 	hp_shadow.TextColor3 = color("2A1B22")
 	hp_shadow.Text = "0 / 0 HP"
@@ -2083,7 +2221,8 @@ function ui_library:create_target_hud(options)
 
 	local hp_label = make_instance(self, "TextLabel", track, 0, 0, bar_w, bar_h)
 	hp_label.BackgroundTransparency = 1
-	hp_label.Font = ui_font
+	hp_label.Font = hud_font
+	table.insert(self.text_objects, {obj = hp_label, group = "hud"})
 	hp_label.TextSize = text_size_px(9.5)
 	hp_label.TextColor3 = color(self.theme.text)
 	hp_label.Text = "0 / 0 HP"
@@ -2129,7 +2268,7 @@ function ui_library:create_target_hud(options)
 	function hud:set_visible(visible)
 		if self.ui.destroyed then return end
 		self.visible = visible == true
-		frame.Visible = self.visible
+		frame.Visible = self.visible and (self.ui.hud_enabled ~= false) and (self.ui.target_hud_enabled ~= false)
 	end
 
 	function hud:set_data(name, health, max_health, image)
@@ -2159,7 +2298,7 @@ function ui_library:create_target_hud(options)
 		end
 
 		self:set_visible(true)
-		local display = (self.ui.target_name_mode == "Full Name") and player.Name or ((player.DisplayName and #player.DisplayName > 0) and player.DisplayName or player.Name)
+		local display = (self.ui.target_name_mode == "Full") and player.Name or ((player.DisplayName and #player.DisplayName > 0) and player.DisplayName or player.Name)
 
 		local function bind_character(char)
 			if hud.hp_conn then
@@ -2217,28 +2356,39 @@ function ui_library:create_target_hud(options)
 	table.insert(self.target_huds, hud)
 	function hud:refresh_name()
 		if self.target and typeof(self.target) == "Instance" and self.target:IsA("Player") then
-			local display = (self.ui.target_name_mode == "Full Name") and self.target.Name or ((self.target.DisplayName and #self.target.DisplayName > 0) and self.target.DisplayName or self.target.Name)
+			local display = (self.ui.target_name_mode == "Full") and self.target.Name or ((self.target.DisplayName and #self.target.DisplayName > 0) and self.target.DisplayName or self.target.Name)
 			name_label.Text = display
 		end
 	end
 	return hud
 end
 
-function ui_library:set_font(font_name)
+function ui_library:set_font(font_name, group)
 	if self.destroyed then return end
 	local chosen = font_options[font_name]
 	if not chosen then return end
-	self.font_name = font_name
-	ui_font = chosen
-	for _, obj in ipairs(self.text_objects) do
-		if obj and obj.Parent then
+	group = group or "gui"
+	if group == "hud" then
+		self.hud_font_name = font_name
+		hud_font = chosen
+	else
+		self.gui_font_name = font_name
+		ui_font = chosen
+	end
+	for _, entry in ipairs(self.text_objects) do
+		local obj = type(entry) == "table" and entry.obj or entry
+		local egroup = type(entry) == "table" and entry.group or "gui"
+		if egroup == group and obj and obj.Parent then
 			obj.Font = chosen
 		end
 	end
-	for _, module in ipairs(self.module_order) do
-		if module._layout_row then module:_layout_row() end
+	if group == "gui" then
+		for _, module in ipairs(self.module_order) do
+			if module._layout_row then module:_layout_row() end
+		end
+	else
+		self:_refresh_array_list()
 	end
-	self:_refresh_array_list()
 end
 
 function ui_library:set_theme_color(key, value)
@@ -2256,6 +2406,35 @@ function ui_library:set_theme_color(key, value)
 	end
 end
 
+function ui_library:apply_theme_preset(name)
+	local preset = theme_presets[name]
+	if not preset then return end
+	self.theme_name = name
+	for key, hex_val in pairs(preset) do
+		if self.theme[key] then
+			self:set_theme_color(key, hex_val)
+		end
+	end
+end
+
+function ui_library:_apply_hud_visibility()
+	local master = self.hud_enabled ~= false
+	if self.logo then
+		self.logo.Visible = master and (self.watermark_visible ~= false)
+	end
+	if self.array_list then
+		self.array_list.Visible = master and (self.array_visible ~= false)
+	end
+	for _, hud in ipairs(self.target_huds) do
+		hud:set_visible(hud.visible)
+	end
+	for _, notif in ipairs(self.notifications) do
+		if notif.frame and notif.frame.Parent then
+			notif.frame.Visible = master
+		end
+	end
+end
+
 function ui_library:_build_builtin_settings()
 	local client_sec = self:create_section("Client", {
 		id = "_builtin_client",
@@ -2267,76 +2446,147 @@ function ui_library:_build_builtin_settings()
 		id = "_builtin_clickgui",
 		name = "ClickGUI",
 		builtin = true,
-		enabled = false,
-		callback = function() end,
+		enabled = self.clickgui_visible ~= false,
+		callback = function(on)
+			if self._syncing_clickgui then return end
+			self:set_visible(on)
+		end,
 	})
+	self.clickgui_mod = clickgui_mod
 
 	clickgui_mod:create_dropdown({
-		id = "_builtin_font",
-		name = "Font",
+		id = "_builtin_gui_font",
+		name = "GUI Font",
 		items = font_list,
-		default = self.font_name,
+		default = self.gui_font_name,
 		fire_initial = true,
-		callback = function(val) self:set_font(val) end,
+		callback = function(val) self:set_font(val, "gui") end,
 	})
-	clickgui_mod:create_color_picker({
-		id = "_builtin_accent",
-		name = "Accent",
-		default = self.theme.accent,
+
+	local scale_slider
+	clickgui_mod:create_dropdown({
+		id = "_builtin_scale_mode",
+		name = "Scale",
+		items = {"Auto", "Custom"},
+		default = self.scale_mode,
+		fire_initial = true,
+		callback = function(val)
+			self.scale_mode = val
+			if scale_slider then scale_slider:set_visible(val == "Custom") end
+			if self.fit_viewport then self.fit_viewport() end
+		end,
+	})
+	scale_slider = clickgui_mod:create_slider({
+		id = "_builtin_scale_value",
+		name = "UI Scale",
+		min = 0.5,
+		max = 1.4,
+		default = self.custom_scale,
+		step = 0.02,
+		format = "%.2f",
+		fire_initial = true,
+		callback = function(val)
+			self.custom_scale = val
+			if self.scale_mode == "Custom" and self.fit_viewport then
+				self.fit_viewport()
+			end
+		end,
+	})
+
+	local custom_color_controls = {}
+	local reset_control
+	local function refresh_theme_controls_visibility(mode)
+		local show_custom = (mode == "Custom")
+		if reset_control then reset_control:set_visible(show_custom) end
+		for _, ctrl in ipairs(custom_color_controls) do
+			ctrl:set_visible(show_custom)
+		end
+	end
+
+	clickgui_mod:create_dropdown({
+		id = "_builtin_theme_preset",
+		name = "Theme",
+		items = {"Default", "Catppuccin", "Nord", "Dracula", "TokyoNight", "RosePine", "Christmas", "Halloween", "Ocean", "Sakura", "Custom"},
+		default = self.theme_name,
+		fire_initial = true,
+		callback = function(val)
+			self.theme_name = val
+			if val ~= "Custom" then
+				self:apply_theme_preset(val)
+			end
+			refresh_theme_controls_visibility(val)
+		end,
+	})
+
+	local color_defs = {
+		{id = "_builtin_accent", name = "Accent", key = "accent"},
+		{id = "_builtin_accent_alt", name = "Accent Alt", key = "accent_alt"},
+		{id = "_builtin_text_color", name = "Text Color", key = "text"},
+		{id = "_builtin_panel_color", name = "Panel Color", key = "panel"},
+		{id = "_builtin_header_color", name = "Header Color", key = "header"},
+		{id = "_builtin_row_color", name = "Row Color", key = "row"},
+		{id = "_builtin_edge_color", name = "Edge Color", key = "edge"},
+	}
+
+	reset_control = clickgui_mod:create_mini_toggle({
+		id = "_builtin_reset_theme",
+		name = "Reset",
+		default = false,
 		fire_initial = false,
-		callback = function(val) self:set_theme_color("accent", val) end,
+		callback = function(on)
+			if not on then return end
+			self:apply_theme_preset("Default")
+			for _, pair in ipairs(custom_color_controls) do
+				local key = pair._theme_key
+				if key and theme_presets.Default[key] then
+					pair:set(theme_presets.Default[key], true)
+				end
+			end
+			task.delay(0.12, function()
+				if not self.destroyed then reset_control:set(false, true) end
+			end)
+		end,
 	})
-	clickgui_mod:create_color_picker({
-		id = "_builtin_accent_alt",
-		name = "Accent Alt",
-		default = self.theme.accent_alt,
-		fire_initial = false,
-		callback = function(val) self:set_theme_color("accent_alt", val) end,
-	})
-	clickgui_mod:create_color_picker({
-		id = "_builtin_text_color",
-		name = "Text Color",
-		default = self.theme.text,
-		fire_initial = false,
-		callback = function(val) self:set_theme_color("text", val) end,
-	})
-	clickgui_mod:create_color_picker({
-		id = "_builtin_panel_color",
-		name = "Panel Color",
-		default = self.theme.panel,
-		fire_initial = false,
-		callback = function(val) self:set_theme_color("panel", val) end,
-	})
-	clickgui_mod:create_color_picker({
-		id = "_builtin_header_color",
-		name = "Header Color",
-		default = self.theme.header,
-		fire_initial = false,
-		callback = function(val) self:set_theme_color("header", val) end,
-	})
-	clickgui_mod:create_color_picker({
-		id = "_builtin_row_color",
-		name = "Row Color",
-		default = self.theme.row,
-		fire_initial = false,
-		callback = function(val) self:set_theme_color("row", val) end,
-	})
-	clickgui_mod:create_color_picker({
-		id = "_builtin_edge_color",
-		name = "Edge Color",
-		default = self.theme.edge,
-		fire_initial = false,
-		callback = function(val) self:set_theme_color("edge", val) end,
-	})
+
+	for _, def in ipairs(color_defs) do
+		local picker = clickgui_mod:create_color_picker({
+			id = def.id,
+			name = def.name,
+			default = self.theme[def.key],
+			fire_initial = false,
+			callback = function(val)
+				if self.theme_name == "Custom" then
+					self:set_theme_color(def.key, val)
+				end
+			end,
+		})
+		picker._theme_key = def.key
+		table.insert(custom_color_controls, picker)
+	end
+
+	scale_slider:set_visible(self.scale_mode == "Custom")
+	refresh_theme_controls_visibility(self.theme_name)
 
 	local hud_mod = client_sec:create_toggle({
 		id = "_builtin_hud",
 		name = "HUD",
 		builtin = true,
-		enabled = false,
-		callback = function() end,
+		enabled = true,
+		callback = function(on)
+			self.hud_enabled = on
+			self:_apply_hud_visibility()
+		end,
 	})
+	self.hud_enabled = hud_mod.enabled
 
+	hud_mod:create_dropdown({
+		id = "_builtin_hud_font",
+		name = "HUD Font",
+		items = font_list,
+		default = self.hud_font_name,
+		fire_initial = true,
+		callback = function(val) self:set_font(val, "hud") end,
+	})
 	hud_mod:create_mini_toggle({
 		id = "_builtin_watermark",
 		name = "Watermark",
@@ -2344,7 +2594,7 @@ function ui_library:_build_builtin_settings()
 		fire_initial = true,
 		callback = function(on)
 			self.watermark_visible = on
-			if self.logo then self.logo.Visible = on end
+			self:_apply_hud_visibility()
 		end,
 	})
 	hud_mod:create_dropdown({
@@ -2365,7 +2615,7 @@ function ui_library:_build_builtin_settings()
 		fire_initial = true,
 		callback = function(on)
 			self.array_visible = on
-			if self.array_list then self.array_list.Visible = on end
+			self:_apply_hud_visibility()
 		end,
 	})
 	hud_mod:create_dropdown({
@@ -2425,20 +2675,18 @@ function ui_library:_build_builtin_settings()
 	hud_mod:create_mini_toggle({
 		id = "_builtin_target_hud",
 		name = "TargetHUD",
-		default = false,
+		default = true,
 		fire_initial = true,
 		callback = function(on)
 			self.target_hud_enabled = on
-			for _, hud in ipairs(self.target_huds) do
-				hud:set_visible(on and hud.target ~= nil)
-			end
+			self:_apply_hud_visibility()
 		end,
 	})
 	hud_mod:create_dropdown({
 		id = "_builtin_target_name",
-		name = "Target Name",
-		items = {"Display Name", "Full Name"},
-		default = "Display Name",
+		name = "Naming",
+		items = {"Display", "Full"},
+		default = "Display",
 		fire_initial = true,
 		callback = function(val)
 			self.target_name_mode = val
@@ -2459,6 +2707,10 @@ function ui_library:_build_builtin_settings()
 		end,
 	})
 	uninject_mod.stored.enabled = false
+	local default_hud = self:create_target_hud({visible = true})
+	self.target_hud = default_hud
+	default_hud:set_target(players.LocalPlayer)
+	self:_apply_hud_visibility()
 end
 
 function ui_library:destroy()

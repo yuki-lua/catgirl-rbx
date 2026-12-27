@@ -367,7 +367,7 @@ function ui_library.new(options)
 	root.BackgroundTransparency = 1
 	root.Parent = screen_gui
 	self.root = root
-	self.clickgui_visible = true
+	self.clickgui_visible = false
 
 	local clickgui = Instance.new("Frame")
 	clickgui.Name = "clickgui"
@@ -375,6 +375,7 @@ function ui_library.new(options)
 	clickgui.Position = UDim2.fromScale(0, 0)
 	clickgui.BackgroundTransparency = 1
 	clickgui.Parent = root
+	clickgui.Visible = false
 	self.clickgui = clickgui
 
 	local ui_scale = Instance.new("UIScale")

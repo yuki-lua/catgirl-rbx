@@ -3,6 +3,8 @@ local user_input_service = game:GetService("UserInputService")
 local run_service = game:GetService("RunService")
 local http_service = game:GetService("HttpService")
 local workspace_service = game:GetService("Workspace")
+local gui_service = game:GetService("GuiService")
+local text_service = game:GetService("TextService")
 
 local ui_library = {}
 ui_library.__index = ui_library
@@ -16,89 +18,6 @@ module_methods.__index = module_methods
 local control_methods = {}
 control_methods.__index = control_methods
 
-local font = {
-	["A"] = {5, {{1,0,3,1},{0,1,1,6},{4,1,1,6},{1,3,3,1}}},
-	["B"] = {5, {{0,0,4,1},{0,1,1,6},{4,1,1,2},{1,3,3,1},{4,4,1,2},{1,6,3,1}}},
-	["C"] = {5, {{1,0,4,1},{0,1,1,5},{1,6,4,1}}},
-	["D"] = {5, {{0,0,4,1},{0,1,1,6},{4,1,1,5},{1,6,3,1}}},
-	["E"] = {5, {{0,0,5,1},{0,1,1,6},{1,3,3,1},{1,6,4,1}}},
-	["F"] = {5, {{0,0,5,1},{0,1,1,6},{1,3,3,1}}},
-	["G"] = {5, {{1,0,4,1},{0,1,1,5},{3,3,2,1},{4,4,1,2},{1,6,3,1}}},
-	["H"] = {5, {{0,0,1,7},{4,0,1,7},{1,3,3,1}}},
-	["I"] = {3, {{0,0,3,1},{1,1,1,6},{0,6,1,1},{2,6,1,1}}},
-	["J"] = {5, {{2,0,3,1},{3,1,1,5},{0,5,1,1},{1,6,2,1}}},
-	["K"] = {5, {{0,0,1,7},{4,0,1,1},{3,1,1,1},{2,2,1,1},{1,3,1,1},{2,4,1,1},{3,5,1,1},{4,6,1,1}}},
-	["L"] = {5, {{0,0,1,7},{1,6,4,1}}},
-	["M"] = {5, {{0,0,1,7},{4,0,1,7},{1,1,1,1},{3,1,1,1},{2,2,1,2}}},
-	["N"] = {5, {{0,0,1,7},{4,0,1,7},{1,1,1,2},{2,3,1,1},{3,4,1,2}}},
-	["O"] = {5, {{1,0,3,1},{0,1,1,5},{4,1,1,5},{1,6,3,1}}},
-	["P"] = {5, {{0,0,4,1},{0,1,1,6},{4,1,1,2},{1,3,3,1}}},
-	["Q"] = {5, {{1,0,3,1},{0,1,1,5},{4,1,1,4},{2,4,1,1},{3,5,1,1},{1,6,2,1},{4,6,1,1}}},
-	["R"] = {5, {{0,0,4,1},{0,1,1,6},{4,1,1,2},{1,3,3,1},{2,4,1,1},{3,5,1,1},{4,6,1,1}}},
-	["S"] = {5, {{1,0,4,1},{0,1,1,2},{1,3,3,1},{4,4,1,2},{0,6,4,1}}},
-	["T"] = {5, {{0,0,5,1},{2,1,1,6}}},
-	["U"] = {5, {{0,0,1,6},{4,0,1,6},{1,6,3,1}}},
-	["V"] = {5, {{0,0,1,4},{4,0,1,4},{1,4,1,2},{3,4,1,2},{2,6,1,1}}},
-	["W"] = {5, {{0,0,1,7},{4,0,1,7},{2,3,1,2},{1,5,1,1},{3,5,1,1}}},
-	["X"] = {5, {{0,0,1,2},{4,0,1,2},{1,2,1,1},{3,2,1,1},{2,3,1,1},{1,4,1,1},{3,4,1,1},{0,5,1,2},{4,5,1,2}}},
-	["Y"] = {5, {{0,0,1,2},{4,0,1,2},{1,2,1,1},{3,2,1,1},{2,3,1,4}}},
-	["Z"] = {5, {{0,0,5,1},{4,1,1,1},{3,2,1,1},{2,3,1,1},{1,4,1,1},{0,5,1,1},{0,6,5,1}}},
-	["a"] = {5, {{1,2,3,1},{4,3,1,4},{1,4,3,1},{0,5,1,1},{1,6,3,1}}},
-	["b"] = {5, {{0,0,1,7},{1,2,3,1},{4,3,1,3},{1,6,3,1}}},
-	["c"] = {5, {{1,2,4,1},{0,3,1,3},{1,6,4,1}}},
-	["d"] = {5, {{4,0,1,7},{1,2,3,1},{0,3,1,3},{1,6,3,1}}},
-	["e"] = {5, {{1,2,3,1},{0,3,1,3},{4,3,1,2},{1,4,3,1},{1,6,4,1}}},
-	["f"] = {4, {{2,0,2,1},{1,1,1,6},{0,2,1,1},{2,2,2,1}}},
-	["g"] = {5, {{1,2,4,1},{0,3,1,3},{4,3,1,5},{1,6,3,1},{1,8,3,1}}},
-	["h"] = {5, {{0,0,1,7},{1,2,3,1},{4,3,1,4}}},
-	["i"] = {3, {{1,0,1,1},{0,2,2,1},{1,3,1,4},{0,6,1,1},{2,6,1,1}}},
-	["j"] = {3, {{2,0,1,1},{1,2,2,1},{2,3,1,5},{0,8,2,1}}},
-	["k"] = {4, {{0,0,1,7},{3,2,1,1},{2,3,1,1},{1,4,1,1},{2,5,1,1},{3,6,1,1}}},
-	["l"] = {3, {{0,0,2,1},{1,1,1,6},{2,6,1,1}}},
-	["m"] = {5, {{0,2,2,1},{3,2,1,1},{0,3,1,4},{2,3,1,4},{4,3,1,4}}},
-	["n"] = {5, {{0,2,4,1},{0,3,1,4},{4,3,1,4}}},
-	["o"] = {5, {{1,2,3,1},{0,3,1,3},{4,3,1,3},{1,6,3,1}}},
-	["p"] = {5, {{0,2,4,1},{0,3,1,6},{4,3,1,3},{1,6,3,1}}},
-	["q"] = {5, {{1,2,4,1},{0,3,1,3},{4,3,1,6},{1,6,3,1}}},
-	["r"] = {4, {{0,2,1,5},{2,2,2,1},{1,3,1,1}}},
-	["s"] = {5, {{1,2,4,1},{0,3,1,1},{1,4,3,1},{4,5,1,1},{0,6,4,1}}},
-	["t"] = {4, {{1,0,1,6},{0,2,1,1},{2,2,2,1},{2,6,2,1}}},
-	["u"] = {5, {{0,2,1,4},{4,2,1,5},{1,6,3,1}}},
-	["v"] = {5, {{0,2,1,3},{4,2,1,3},{1,5,1,1},{3,5,1,1},{2,6,1,1}}},
-	["w"] = {5, {{0,2,1,4},{4,2,1,4},{2,3,1,3},{1,6,1,1},{3,6,1,1}}},
-	["x"] = {5, {{0,2,1,1},{4,2,1,1},{1,3,1,1},{3,3,1,1},{2,4,1,1},{1,5,1,1},{3,5,1,1},{0,6,1,1},{4,6,1,1}}},
-	["y"] = {5, {{0,2,1,4},{4,2,1,6},{1,6,3,1},{1,8,3,1}}},
-	["z"] = {5, {{0,2,5,1},{3,3,1,1},{2,4,1,1},{1,5,1,1},{0,6,5,1}}},
-	["0"] = {5, {{1,0,3,1},{0,1,1,5},{4,1,1,5},{3,2,1,1},{2,3,1,1},{1,4,1,1},{1,6,3,1}}},
-	["1"] = {3, {{1,0,1,7},{0,1,1,1},{0,6,1,1},{2,6,1,1}}},
-	["2"] = {5, {{1,0,3,1},{0,1,1,1},{4,1,1,2},{3,3,1,1},{2,4,1,1},{1,5,1,2},{0,6,1,1},{2,6,3,1}}},
-	["3"] = {5, {{0,0,4,1},{4,1,1,2},{1,3,3,1},{4,4,1,2},{0,6,4,1}}},
-	["4"] = {5, {{0,0,1,4},{3,0,1,7},{1,3,2,1},{4,3,1,1}}},
-	["5"] = {5, {{0,0,5,1},{0,1,1,2},{1,2,3,1},{4,3,1,3},{0,5,1,1},{1,6,3,1}}},
-	["6"] = {5, {{1,0,3,1},{0,1,1,5},{1,3,3,1},{4,4,1,2},{1,6,3,1}}},
-	["7"] = {5, {{0,0,5,1},{4,1,1,1},{3,2,1,1},{2,3,1,1},{1,4,1,3}}},
-	["8"] = {5, {{1,0,3,1},{0,1,1,2},{4,1,1,2},{1,3,3,1},{0,4,1,2},{4,4,1,2},{1,6,3,1}}},
-	["9"] = {5, {{1,0,3,1},{0,1,1,2},{4,1,1,5},{1,3,3,1},{1,6,3,1}}},
-	["+"] = {5, {{2,1,1,5},{0,3,5,1}}},
-	["."] = {1, {{0,6,1,1}}},
-	[","] = {2, {{0,6,1,1},{0,7,1,1}}},
-	[":"] = {1, {{0,2,1,1},{0,6,1,1}}},
-	[";"] = {2, {{0,2,1,1},{0,6,1,1},{0,7,1,1}}},
-	["!"] = {1, {{0,0,1,4},{0,6,1,1}}},
-	["?"] = {5, {{1,0,3,1},{0,1,1,1},{4,1,1,2},{2,3,1,1},{2,4,1,1},{2,6,1,1}}},
-	["-"] = {4, {{0,3,4,1}}},
-	["_"] = {5, {{0,7,5,1}}},
-	["/"] = {5, {{4,0,1,2},{3,2,1,1},{2,3,1,1},{1,4,1,1},{0,5,1,2}}},
-	["\\"] = {5, {{0,0,1,2},{1,2,1,1},{2,3,1,1},{3,4,1,1},{4,5,1,2}}},
-	["%"] = {5, {{0,0,2,2},{4,0,1,2},{3,2,1,1},{2,3,1,1},{1,4,1,1},{0,5,1,2},{3,5,2,2}}},
-	["("] = {3, {{2,0,1,1},{1,1,1,5},{2,6,1,1}}},
-	[")"] = {3, {{0,0,1,1},{1,1,1,5},{0,6,1,1}}},
-	["["] = {3, {{1,0,2,1},{1,1,1,5},{1,6,2,1}}},
-	["]"] = {3, {{0,0,2,1},{1,1,1,5},{0,6,2,1}}},
-	["="] = {5, {{0,2,5,1},{0,5,5,1}}},
-	["#"] = {5, {{1,0,1,7},{3,0,1,7},{0,2,5,1},{0,5,5,1}}},
-	[" "] = {3, {}},
-}
 
 local logo_shapes = {
 	{46.7477,39.3161,8.5106,39.5137,"F6F7F9"},
@@ -158,18 +77,22 @@ local function set_size(object, width, height)
 	object.Size = UDim2.fromOffset(round_px(width), round_px(height))
 end
 
-local function text_units(value)
-	local units = 0
-	for index = 1, #value do
-		local character = value:sub(index, index)
-		local glyph = font[character] or font["?"]
-		units += character == " " and 3 or glyph[1] + 1
-	end
-	return math.max(units - 1, 0)
+local ui_font = Enum.Font.Code
+
+local function text_size_px(cap)
+	return math.max(round_px(cap * 1.15), 10)
 end
 
 local function text_width(value, cap)
-	return text_units(value) * cap * 0.127
+	value = tostring(value or "")
+	if #value == 0 then return 0 end
+	local ok, bounds = pcall(function()
+		return text_service:GetTextSize(value, text_size_px(cap), ui_font, Vector2.new(10000, 1000))
+	end)
+	if ok and bounds then
+		return bounds.X / pixel_scale
+	end
+	return #value * cap * 0.58
 end
 
 local function fit_text(value, cap, maximum_width)
@@ -244,37 +167,22 @@ end
 local function draw_text(ui, parent, value, x, y, cap, hex_color, align, fixed_width)
 	value = tostring(value or "")
 	local natural_width = text_width(value, cap)
-	local width = fixed_width or natural_width
+	local width = math.max(fixed_width or natural_width, 1)
 	if align == "R" then
 		x -= width
 	end
-	local holder = make_instance(ui, "Frame", parent, x, y, width, cap)
-	local units = text_units(value)
-	if units <= 0 then
-		return holder
-	end
-	local unit_width = width / units
-	local unit_height = cap / 7
-	local cursor_x = 0
-	for index = 1, #value do
-		local character = value:sub(index, index)
-		local glyph = font[character] or font["?"]
-		if character ~= " " then
-			for _, rectangle in ipairs(glyph[2]) do
-				make_box(
-					ui,
-					holder,
-					(cursor_x + rectangle[1]) * unit_width,
-					rectangle[2] * unit_height,
-					rectangle[3] * unit_width,
-					rectangle[4] * unit_height,
-					hex_color or ui.theme.text
-				)
-			end
-		end
-		cursor_x += character == " " and 3 or glyph[1] + 1
-	end
-	return holder
+	local label = make_instance(ui, "TextLabel", parent, x, y - 1, width, cap + 3)
+	label.BackgroundTransparency = 1
+	label.BorderSizePixel = 0
+	label.Font = ui_font
+	label.TextSize = text_size_px(cap)
+	label.TextColor3 = color(hex_color or ui.theme.text)
+	label.Text = value
+	label.TextXAlignment = align == "R" and Enum.TextXAlignment.Right or Enum.TextXAlignment.Left
+	label.TextYAlignment = Enum.TextYAlignment.Center
+	label.TextTruncate = fixed_width and Enum.TextTruncate.AtEnd or Enum.TextTruncate.None
+	label.RichText = false
+	return label
 end
 
 local function make_motion(ui, initial_value, apply, stiffness, damping)
@@ -459,16 +367,69 @@ function ui_library.new(options)
 	root.BackgroundTransparency = 1
 	root.Parent = screen_gui
 	self.root = root
+	self.clickgui_visible = true
+
+	local clickgui = Instance.new("Frame")
+	clickgui.Name = "clickgui"
+	clickgui.Size = UDim2.fromScale(1, 1)
+	clickgui.Position = UDim2.fromScale(0, 0)
+	clickgui.BackgroundTransparency = 1
+	clickgui.Parent = root
+	self.clickgui = clickgui
 
 	local ui_scale = Instance.new("UIScale")
 	ui_scale.Parent = root
 	self.ui_scale = ui_scale
+
+	local function root_metrics()
+		local camera = workspace_service.CurrentCamera
+		if not camera then return nil end
+		local viewport = camera.ViewportSize
+		local scale = ui_scale.Scale * pixel_scale
+		if scale <= 0 then return nil end
+		local root_left_px = (viewport.X - design_width * scale) * 0.5
+		local root_top_px = (viewport.Y - design_height * scale) * 0.5
+		return viewport, scale, root_left_px, root_top_px
+	end
+
+	local function safe_top_y()
+		local _, scale, _, root_top_px = root_metrics()
+		if not scale then return 12 end
+		local min_screen_y = gui_service:GetGuiInset().Y + 8
+		return math.max((min_screen_y - root_top_px) / scale, 8)
+	end
+	self.safe_top_y = safe_top_y
+
+	local function safe_left_x()
+		local _, scale, root_left_px = root_metrics()
+		if not scale then return 0 end
+		return (10 - root_left_px) / scale
+	end
+	self.safe_left_x = safe_left_x
+
+	local function safe_right_x()
+		local viewport, scale, root_left_px = root_metrics()
+		if not scale then return design_width - 4 end
+		return (viewport.X - 6 - root_left_px) / scale
+	end
+	self.safe_right_x = safe_right_x
 
 	local function fit_viewport()
 		local camera = workspace_service.CurrentCamera
 		if not camera then return end
 		local viewport = camera.ViewportSize
 		ui_scale.Scale = math.min(viewport.X / design_width, viewport.Y / design_height) / pixel_scale
+		self.logo_base_x = safe_left_x()
+		self.logo_base_y = safe_top_y()
+		self.array_right_x = safe_right_x()
+		if self.logo then
+			set_position(self.logo, self.logo_base_x, self.logo_base_y + math.sin(self.clock * 2) * 2)
+		end
+		for _, item in pairs(self.array_items) do
+			if item.slide then
+				item.slide.apply(item.slide.value, item.slide.velocity)
+			end
+		end
 	end
 	self.fit_viewport = fit_viewport
 
@@ -576,7 +537,9 @@ function ui_library:_start_auto_save()
 end
 
 function ui_library:_build_logo()
-	local logo = make_instance(self, "Frame", self.root, 0, 0, 120, 100)
+	self.logo_base_x = self.safe_left_x and self.safe_left_x() or 0
+	self.logo_base_y = self.safe_top_y and self.safe_top_y() or 12
+	local logo = make_instance(self, "Frame", self.root, self.logo_base_x, self.logo_base_y, 120, 100)
 	logo.Name = "logo"
 	self.logo = logo
 	for pass = 1, 2 do
@@ -622,7 +585,8 @@ function ui_library:_make_array_item(name)
 	end
 
 	item.slide = make_motion(self, 1, function(value, speed)
-		item.x = 1330 - item.width + value * (item.width + 24)
+		local right_edge = self.array_right_x or (design_width - 4)
+		item.x = right_edge - item.width + value * (item.width + 24)
 		place()
 		local smear = math.min(math.abs(speed) * 9, 46)
 		set_position(item.trail, speed < 0 and width + 10 or -smear, 3)
@@ -679,7 +643,7 @@ function ui_library:_bind_input()
 		if self.destroyed then return end
 		if self.toggle_key and input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode.Name == self.toggle_key then
 			if not user_input_service:GetFocusedTextBox() then
-				self:set_visible(not self.root.Visible)
+				self:set_visible(not self.clickgui_visible)
 			end
 			return
 		end
@@ -743,7 +707,7 @@ end
 
 function ui_library:_start_render()
 	connect(self, run_service.RenderStepped, function(delta_time)
-		if self.destroyed or not self.root.Visible then return end
+		if self.destroyed then return end
 		delta_time = math.min(delta_time, 1 / 30)
 		self.clock += delta_time
 
@@ -759,6 +723,7 @@ function ui_library:_start_render()
 			motion.apply(motion.value, motion.velocity)
 		end
 
+		if self.clickgui_visible then
 		for _, panel in ipairs(self.panels) do
 			local blend = 1 - math.exp(-16 * delta_time)
 			local delta_x = (panel.target_x - panel.x) * blend
@@ -779,6 +744,7 @@ function ui_library:_start_render()
 				panel:layout()
 			end
 		end
+		end
 
 		for _, item in pairs(self.array_items) do
 			item.bar.BackgroundColor3 = color(self.theme.accent):Lerp(
@@ -788,7 +754,9 @@ function ui_library:_start_render()
 		end
 
 		if self.logo then
-			set_position(self.logo, 0, math.sin(self.clock * 2) * 2)
+			local base_x = self.logo_base_x or 0
+			local base_y = self.logo_base_y or 12
+			set_position(self.logo, base_x, base_y + math.sin(self.clock * 2) * 2)
 		end
 		if self.binding then
 			self.binding:_redraw_key()
@@ -798,11 +766,28 @@ end
 
 function ui_library:set_visible(visible)
 	if self.destroyed then return end
-	self.root.Visible = visible == true
+	local is_visible = visible == true
+	self.clickgui_visible = is_visible
+	if self.clickgui then
+		self.clickgui.Visible = is_visible
+	end
+	if not is_visible then
+		self.panel_drag = nil
+		self.dragging = nil
+		if self.locked_scroll then
+			self.locked_scroll.ScrollingEnabled = true
+			self.locked_scroll = nil
+		end
+		if self.binding then
+			local prev = self.binding
+			self.binding = nil
+			prev:_redraw_key()
+		end
+	end
 end
 
 function ui_library:toggle_visible()
-	self:set_visible(not self.root.Visible)
+	self:set_visible(not self.clickgui_visible)
 end
 
 function ui_library:create_section(title, options)
@@ -813,9 +798,9 @@ function ui_library:create_section(title, options)
 	local index = #self.panels + 1
 	local column = (index - 1) % 4
 	local row = math.floor((index - 1) / 4)
-	local x = tonumber(options.x) or (155 + column * 263)
-	local y = tonumber(options.y) or (168 - column * 22 + row * 125)
-	local width = math.max(tonumber(options.width) or 246, 246)
+	local x = tonumber(options.x) or (155 + column * 234)
+	local y = tonumber(options.y) or (168 - column * 20 + row * 140)
+	local width = math.max(tonumber(options.width) or 218, 200)
 
 	local panel = setmetatable({
 		ui = self,
@@ -833,10 +818,10 @@ function ui_library:create_section(title, options)
 	}, section_methods)
 
 	for ghost_index = 3, 1, -1 do
-		panel.ghosts[ghost_index] = make_box(self, self.root, x, y, width, 100, self.theme.accent, 0, 10)
+		panel.ghosts[ghost_index] = make_box(self, self.clickgui, x, y, width, 100, self.theme.accent, 0, 10)
 	end
 
-	panel.frame = make_instance(self, "Frame", self.root, x, y, width, 100)
+	panel.frame = make_instance(self, "Frame", self.clickgui, x, y, width, 100)
 	panel.frame.Name = "section_" .. panel.id
 	for _, thickness in ipairs({7.5, 5, 2.5}) do
 		local shade = make_box(self, panel.frame, 0, 3, width, 100, self.theme.shadow, 0, 8)
@@ -847,11 +832,11 @@ function ui_library:create_section(title, options)
 	make_stroke(self, back, self.theme.edge, 1, 1.5)
 	table.insert(panel.backs, back)
 
-	local header = make_box(self, panel.frame, 2, 1, width - 3, 38, self.theme.header, 1, 6)
-	make_box(self, panel.frame, 0, 1, 6, 37, self.theme.accent, 1, 2)
-	draw_text(self, header, title, 15, 11, 15)
+	local header = make_box(self, panel.frame, 2, 1, width - 3, 42, self.theme.header, 1, 6)
+	make_box(self, panel.frame, 0, 1, 6, 41, self.theme.accent, 1, 2)
+	draw_text(self, header, title, 15, 13, 15)
 
-	panel.scroll = make_instance(self, "ScrollingFrame", panel.frame, -4, 42, width + 8, 100)
+	panel.scroll = make_instance(self, "ScrollingFrame", panel.frame, -4, 46, width + 8, 100)
 	panel.scroll.Name = "content_scroll"
 	panel.scroll.ScrollingDirection = Enum.ScrollingDirection.Y
 	panel.scroll.CanvasSize = UDim2.fromOffset(0, 0)
@@ -863,7 +848,7 @@ function ui_library:create_section(title, options)
 	panel.content = make_instance(self, "Frame", panel.scroll, 4, 0, width, 756)
 	panel.content.BackgroundTransparency = 1
 
-	local drag_area_button = make_button(self, panel.frame, 0, 0, width, 40)
+	local drag_area_button = make_button(self, panel.frame, 0, 0, width, 44)
 	connect(self, drag_area_button.InputBegan, function(input)
 		if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
 		self.z_index += 1
@@ -882,24 +867,25 @@ function ui_library:create_section(title, options)
 end
 
 function section_methods:layout()
-	local y = 4
+	local y = 6
 	for _, module in ipairs(self.modules) do
 		set_position(module.row, 10, y)
-		y += 31
+		y += 34
+		local has_controls = #module.controls > 0
+		local open = has_controls and math.max(module.open_motion.value, 0) or 0
 		if module.drawer then
-			local open = math.max(module.open_motion.value, 0)
-			set_position(module.drawer, 10, y + 4)
+			set_position(module.drawer, 10, y + 5)
 			set_size(module.drawer, self.width - 20, module.drawer_height * open)
-			module.drawer.Visible = open > 0.01
+			module.drawer.Visible = has_controls and open > 0.01
 		end
-		y += (module.drawer_height + 6) * math.max(module.open_motion.value, 0) + 6.5
+		y += has_controls and ((module.drawer_height + 8) * open + 7.5) or 7.5
 	end
 
-	local room = math.max(design_height - (self.y + 46), 120)
+	local room = math.max(design_height - (self.y + 50), 140)
 	local view_height = math.min(y, room)
 	set_size(self.scroll, self.width + 8, view_height)
 	self.scroll.CanvasSize = UDim2.fromOffset(0, round_px(y))
-	self.height = 46 + view_height
+	self.height = 50 + view_height
 	set_size(self.frame, self.width, self.height)
 	for _, background in ipairs(self.backs) do
 		set_size(background, self.width, self.height)
@@ -962,24 +948,28 @@ function section_methods:create_toggle(options)
 		stored.enabled = module.enabled
 	end
 
-	local row = make_box(ui, self.content, 10, 0, self.width - 20, 31, ui.theme.row, 1, 5)
+	local row = make_box(ui, self.content, 10, 0, self.width - 20, 34, ui.theme.row, 1, 5)
 	module.row = row
 	make_stroke(ui, row, ui.theme.row_edge, 1, 1)
-	local glow = make_box(ui, row, 0, 0, self.width - 20, 31, ui.theme.row_on, 0, 5)
+	local glow = make_box(ui, row, 0, 0, self.width - 20, 34, ui.theme.row_on, 0, 5)
 	local glow_edge = make_stroke(ui, glow, ui.theme.on_edge, 0, 1.6)
 	module.glow = glow
-	local row_button = make_button(ui, row, 0, 0, self.width - 20, 31)
+	local row_button = make_button(ui, row, 0, 0, self.width - 20, 34)
 	connect(ui, row_button.Activated, function() module:toggle() end, module)
 
-	local label_width = math.min(text_width(module.name, 13), 106)
-	draw_text(ui, row, module.name, 8, 9, 13, ui.theme.text, "L", label_width)
-	local plus = make_box(ui, row, 16 + label_width, 9, 13, 13, ui.theme.row, 1, 3)
-	make_stroke(ui, plus, "8B959F", 0.75, 1)
-	make_box(ui, plus, 3, 5.8, 7, 1.4, ui.theme.text)
-	local plus_vertical = make_box(ui, plus, 5.8, 3, 1.4, 7, ui.theme.text)
+	local label_cap = 12
+	local label = draw_text(ui, row, module.name, 8, 10, label_cap, ui.theme.text, "L", 100)
+	module.label = label
+	local plus = make_box(ui, row, 120, 10.5, 13, 13, ui.theme.row, 1, 3)
+	make_stroke(ui, plus, "8B959F", 0.75, 0.85)
+	local bar_t = 0.85
+	local plus_h = make_box(ui, plus, (13 - 6) * 0.5, (13 - bar_t) * 0.5, 6, bar_t, ui.theme.text)
+	local plus_vertical = make_box(ui, plus, (13 - bar_t) * 0.5, (13 - 6) * 0.5, bar_t, 6, ui.theme.text)
+	plus_h.BorderSizePixel = 0
+	plus_vertical.BorderSizePixel = 0
 	module.plus_vertical = plus_vertical
 
-	local track = make_box(ui, row, self.width - 62, 6, 36, 19, ui.theme.off, 1, 5)
+	local track = make_box(ui, row, self.width - 62, 7.5, 36, 19, ui.theme.off, 1, 5)
 	local track_edge = make_stroke(ui, track, ui.theme.accent, 0, 2.5)
 	local knob = make_box(ui, track, 2, 2, 15, 15, ui.theme.knob, 1, 3)
 	module.switch_motion = make_motion(ui, module.enabled and 1 or 0, function(value, speed)
@@ -993,15 +983,34 @@ function section_methods:create_toggle(options)
 		glow_edge.Transparency = 1 - t
 	end, 300, 22)
 
-	local key_box = make_box(ui, row, self.width - 104, 7, 38, 17, ui.theme.row, 1, 3)
+	local key_box = make_box(ui, row, self.width - 104, 8.5, 38, 17, ui.theme.row, 1, 3)
 	make_stroke(ui, key_box, "8B959F", 0.75, 1)
 	module.key_box = key_box
-	module.key_button = make_button(ui, row, self.width - 104, 6, 38, 19)
+	module.key_button = make_button(ui, row, self.width - 104, 7.5, 38, 19)
 	module.key_text = nil
 	module.key_x = self.width - 104
 	module.bump_motion = make_motion(ui, 0, function(value)
-		set_position(key_box, module.key_x, 7 - value * 3)
+		set_position(key_box, module.key_x, 8.5 - value * 3)
 	end, 420, 16)
+
+	function module:_layout_row()
+		local key_w = key_box.Size.X.Offset / pixel_scale
+		local key_left = self.section.width - 66 - key_w
+		local has_controls = #module.controls > 0
+		local reserve = has_controls and 25 or 6
+		local max_label_w = math.max(key_left - 8 - reserve, 36)
+		local desired_w = text_width(module.name, label_cap)
+		local label_w = math.min(desired_w, max_label_w)
+		set_size(module.label, math.max(label_w, 1), label_cap + 3)
+		if module.plus then
+			module.plus.Visible = has_controls
+			set_position(module.plus, 8 + label_w + 6, 10.5)
+		end
+		if module.plus_button then
+			module.plus_button.Visible = has_controls
+			set_position(module.plus_button, 8 + label_w + 4, 7.5)
+		end
+	end
 
 	function module:_redraw_key()
 		local current = ui.binding == module and string.rep(".", 1 + math.floor((os.clock() * 4) % 3)) or module.keybind or "NONE"
@@ -1010,24 +1019,29 @@ function section_methods:create_toggle(options)
 		local width = math.max(text_width(current, 9) + 8, 24)
 		set_size(key_box, width, 17)
 		module.key_x = self.section.width - 66 - width
-		set_position(key_box, module.key_x, 7)
+		set_position(key_box, module.key_x, 8.5)
 		set_size(module.key_button, width, 19)
-		set_position(module.key_button, self.section.width - 66 - width, 6)
+		set_position(module.key_button, self.section.width - 66 - width, 7.5)
 		if module.key_text then module.key_text:Destroy() end
 		module.key_text = draw_text(ui, key_box, current, (width - text_width(current, 9)) / 2, 4, 9, ui.theme.muted)
+		if module._layout_row then module:_layout_row() end
 	end
 	module:_redraw_key()
 
 	module.open_motion = make_motion(ui, 0, function(value)
 		local alpha = math.clamp(value, 0, 1)
-		set_size(plus_vertical, 1.4, 7 * (1 - alpha))
-		set_position(plus_vertical, 5.8, 3 + 3.5 * alpha)
+		set_size(plus_vertical, 0.85, 6 * (1 - alpha))
+		set_position(plus_vertical, (13 - 0.85) * 0.5, (13 - 6) * 0.5 + 3 * alpha)
 		plus.BackgroundColor3 = color(ui.theme.row):Lerp(color(ui.theme.row_on), alpha)
 		if module.drawer then self:layout() end
 	end, 260, 25)
 
-	local plus_button = make_button(ui, row, 14 + label_width, 6, 18, 19)
+	local plus_button = make_button(ui, row, 120, 6, 18, 19)
+	module.plus = plus
+	module.plus_button = plus_button
+	module:_layout_row()
 	connect(ui, plus_button.Activated, function()
+		if #module.controls == 0 then return end
 		module:set_open(module.open_motion.target < 0.5)
 	end, module)
 	connect(ui, module.key_button.Activated, function()
@@ -1106,6 +1120,10 @@ end
 
 function module_methods:set_open(open)
 	if self.ui.destroyed then return end
+	if #self.controls == 0 then
+		move_motion(self.ui, self.open_motion, 0)
+		return
+	end
 	if open and not self.drawer then
 		self:_build_drawer()
 	end
@@ -1115,15 +1133,19 @@ end
 
 function module_methods:_reflow_drawer()
 	if not self.drawer then return end
-	local y = 8
-	for _, control in ipairs(self.controls) do
+	local y = 12
+	local control_gap = 8
+	for index, control in ipairs(self.controls) do
 		if control.frame then
-			set_position(control.frame, 8, y)
+			set_position(control.frame, 7, y)
 			set_size(control.frame, self.section.width - 36, control:get_height())
 		end
 		y += control:get_height()
+		if index < #self.controls then
+			y += control_gap
+		end
 	end
-	self.drawer_height = y + 8
+	self.drawer_height = y + 12
 	set_size(self.drawer, self.section.width - 20, self.drawer_height)
 	set_size(self.drawer_body, self.section.width - 22, self.drawer_height - 2)
 	self.section:layout()
@@ -1202,6 +1224,7 @@ function module_methods:_add_control(kind, options)
 	end
 
 	table.insert(self.controls, control)
+	if self._layout_row then self:_layout_row() end
 	self.stored.controls[control_id] = control:_serialize()
 	if self.drawer then
 		control:_build(self.drawer_body, self.drawer_owner)
@@ -1279,20 +1302,20 @@ function control_methods:set(value, silent)
 end
 
 function control_methods:get_height()
-	if self.kind == "slider" then return 30 end
+	if self.kind == "slider" then return 32 end
 	if self.kind == "mini_toggle" then return 22 end
 	if self.kind == "dropdown" then
-		return 25 + (self.open and (#self.items * 19 + 2) or 0)
+		return 24 + (self.open and (#self.items * 19 + 2) or 0)
 	end
-	if self.kind == "textbox" then return 27 end
-	if self.kind == "color_picker" then return 98 end
+	if self.kind == "textbox" then return 24 end
+	if self.kind == "color_picker" then return 82 end
 	return 24
 end
 
 
 function control_methods:_build(parent, owner)
 	local ui = self.ui
-	local frame = make_instance(ui, "Frame", parent, 8, 0, self.module.section.width - 36, self:get_height())
+	local frame = make_instance(ui, "Frame", parent, 7, 0, self.module.section.width - 36, self:get_height())
 	frame.BackgroundTransparency = 1
 	self.frame = frame
 
@@ -1311,12 +1334,16 @@ end
 
 function control_methods:_build_slider(frame, owner)
 	local ui = self.ui
-	draw_text(ui, frame, self.name, 9, 0, 10)
+	local frame_w = self.module.section.width - 36
+	local inner_x = 8
+	local inner_w = frame_w - 16
+	local right_x = frame_w - 8
+	draw_text(ui, frame, self.name, inner_x, 0, 10)
 	local value_holder
-	local track = make_box(ui, frame, 9, 17, 206, 5, ui.theme.dark, 1, 2)
+	local track = make_box(ui, frame, inner_x, 19, inner_w, 5, ui.theme.dark, 1, 2)
 	local fill = make_box(ui, track, 0, 0, 0, 5, ui.theme.accent, 1, 2)
-	local knob = make_box(ui, frame, 9, 13, 10, 14, ui.theme.knob, 1, 3)
-	make_stroke(ui, knob, ui.theme.accent, 0.35, 2)
+	local knob = make_box(ui, frame, inner_x, 15, 10, 14, ui.theme.knob, 1, 3)
+	make_stroke(ui, knob, ui.theme.accent, 0.35, 1.5)
 	self.fill = fill
 	self.knob = knob
 	self.value_holder = value_holder
@@ -1330,18 +1357,18 @@ function control_methods:_build_slider(frame, owner)
 
 	self._update_slider_visual = function()
 		local alpha = (self.value - self.minimum) / (self.maximum - self.minimum)
-		set_size(fill, 206 * alpha, 5)
-		set_position(knob, 9 + 206 * alpha - 5, 13)
+		set_size(fill, inner_w * alpha, 5)
+		set_position(knob, math.clamp(inner_x + inner_w * alpha - 5, inner_x, right_x - 10), 15)
 		local formatted = format_value(self.value)
 		if formatted ~= self.last_formatted then
 			self.last_formatted = formatted
 			if self.value_holder then self.value_holder:Destroy() end
-			self.value_holder = draw_text(ui, frame, formatted, 215, 0, 10, ui.theme.text, "R")
+			self.value_holder = draw_text(ui, frame, formatted, right_x, 0, 10, ui.theme.text, "R")
 		end
 	end
 
 	self._update_slider_visual()
-	local drag_button = make_button(ui, frame, 9, 10, 206, 18)
+	local drag_button = make_button(ui, frame, inner_x, 10, inner_w, 18)
 	connect(ui, drag_button.InputBegan, function(input)
 		if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
 		local absolute_position = drag_button.AbsolutePosition
@@ -1363,48 +1390,59 @@ end
 
 function control_methods:_build_mini_toggle(frame, owner)
 	local ui = self.ui
-	draw_text(ui, frame, self.name, 9, 5, 10)
-	local checkbox = make_box(ui, frame, 201, 2, 14, 14, ui.theme.dark, 1, 3)
-	make_stroke(ui, checkbox, "8B959F", 0.75, 1)
+	local frame_w = self.module.section.width - 36
+	local inner_x = 8
+	local inner_w = frame_w - 16
+	local box_x = frame_w - 8 - 14
+	draw_text(ui, frame, self.name, inner_x, 5, 10)
+	local checkbox = make_box(ui, frame, box_x, 2, 14, 14, ui.theme.dark, 1, 3)
+	make_stroke(ui, checkbox, "8B959F", 0.75, 0.85)
 	local dot = make_box(ui, checkbox, 7, 7, 0, 0, ui.theme.accent, 1, 2)
 	local check_motion = make_motion(ui, self.value and 1 or 0, function(value)
 		local diameter = math.max(value, 0) * 8
 		set_position(dot, 7 - diameter / 2, 7 - diameter / 2)
 		set_size(dot, diameter, diameter)
-		set_position(checkbox, 201, 2 - math.sin(math.clamp(value, 0, 1) * math.pi) * 2)
+		set_position(checkbox, box_x, 2 - math.sin(math.clamp(value, 0, 1) * math.pi) * 2)
 	end, 380, 18)
 	self.check_motion = check_motion
 	self._update_visual = function()
 		move_motion(ui, check_motion, self.value and 1 or 0)
 	end
-	local click = make_button(ui, frame, 9, 0, 206, 20)
+	local click = make_button(ui, frame, inner_x, 0, inner_w, 20)
 	connect(ui, click.Activated, function() self:set(not self.value) end, owner)
 end
 
 function control_methods:_build_dropdown(frame, owner)
 	local ui = self.ui
-	draw_text(ui, frame, self.name, 9, 6, 10)
-	local dropdown = make_box(ui, frame, 95, 2, 120, 18, ui.theme.dark, 1, 3)
-	make_stroke(ui, dropdown, "8B959F", 0.75, 1)
-	make_box(ui, dropdown, 107, 10, 7, 1.4, ui.theme.text)
-	local arrow = make_box(ui, dropdown, 109.8, 7, 1.4, 7, ui.theme.text)
+	local frame_w = self.module.section.width - 36
+	local inner_x = 8
+	local box_w = math.min(96, frame_w - 76)
+	local box_x = frame_w - 8 - box_w
+	local bar_t = 0.85
+	local icon_cx = box_w - 9
+	local icon_cy = 9
+	draw_text(ui, frame, self.name, inner_x, 5, 10)
+	local dropdown = make_box(ui, frame, box_x, 2, box_w, 18, ui.theme.dark, 1, 3)
+	make_stroke(ui, dropdown, "8B959F", 0.75, 0.85)
+	make_box(ui, dropdown, icon_cx - 3, icon_cy - bar_t * 0.5, 6, bar_t, ui.theme.text)
+	local arrow = make_box(ui, dropdown, icon_cx - bar_t * 0.5, icon_cy - 3, bar_t, 6, ui.theme.text)
 	self.dropdown_label = nil
-	self.dropdown_list = make_instance(ui, "Frame", frame, 95, 23, 120, 0)
+	self.dropdown_list = make_instance(ui, "Frame", frame, box_x, 23, box_w, 0)
 	self.dropdown_list.ClipsDescendants = true
 	self.dropdown_list.BackgroundTransparency = 1
 	self.dropdown_marks = {}
 
 	local function update_label()
 		if self.dropdown_label then self.dropdown_label:Destroy() end
-		local shown = fit_text(tostring(self.value or "Select"), 10, 102)
-		self.dropdown_label = draw_text(ui, dropdown, shown, 6, 5, 10, ui.theme.text)
+		local shown = fit_text(tostring(self.value or "Select"), 10, box_w - 22)
+		self.dropdown_label = draw_text(ui, dropdown, shown, 6, 4, 10, ui.theme.text)
 	end
 	update_label()
 
 	for index, item in ipairs(self.items) do
-		local row = make_box(ui, self.dropdown_list, 0, (index - 1) * 19, 120, 19, ui.theme.dark, 1)
-		draw_text(ui, row, fit_text(tostring(item), 10, 108), 6, 5, 10, ui.theme.text)
-		local item_button = make_button(ui, row, 0, 0, 120, 19)
+		local row = make_box(ui, self.dropdown_list, 0, (index - 1) * 19, box_w, 19, ui.theme.dark, 1)
+		draw_text(ui, row, fit_text(tostring(item), 10, box_w - 12), 6, 4, 10, ui.theme.text)
+		local item_button = make_button(ui, row, 0, 0, box_w, 19)
 		self.dropdown_marks[index] = row
 		connect(ui, item_button.Activated, function()
 			self:set(tostring(item))
@@ -1416,10 +1454,10 @@ function control_methods:_build_dropdown(frame, owner)
 
 	local unfold = make_motion(ui, self.open and 1 or 0, function(value)
 		local alpha = math.max(value, 0)
-		set_size(self.dropdown_list, 120, (#self.items * 19) * alpha)
+		set_size(self.dropdown_list, box_w, (#self.items * 19) * alpha)
 		self.dropdown_list.Visible = alpha > 0.01
-		set_size(arrow, 1.4, 7 * math.max(1 - alpha, 0))
-		set_position(arrow, 109.8, 10 - 3.5 * math.max(1 - alpha, 0))
+		set_size(arrow, bar_t, 6 * math.max(1 - alpha, 0))
+		set_position(arrow, icon_cx - bar_t * 0.5, icon_cy - 3 * math.max(1 - alpha, 0))
 	end, 340, 27)
 	self.dropdown_motion = unfold
 
@@ -1431,7 +1469,7 @@ function control_methods:_build_dropdown(frame, owner)
 		move_motion(ui, unfold, self.open and 1 or 0)
 	end
 
-	local click = make_button(ui, frame, 95, 2, 120, 18)
+	local click = make_button(ui, frame, box_x, 2, box_w, 18)
 	connect(ui, click.Activated, function()
 		self.open = not self.open
 		self:_update_dropdown()
@@ -1442,15 +1480,21 @@ end
 
 function control_methods:_build_textbox(frame, owner)
 	local ui = self.ui
-	draw_text(ui, frame, self.name, 9, 7, 10)
-	local field = make_box(ui, frame, 95, 2, 120, 20, ui.theme.dark, 1, 3)
-	local edge = make_stroke(ui, field, "8B959F", 0.75, 1)
-	local input = make_instance(ui, "TextBox", field, 5, 0, 110, 20)
+	local frame_w = self.module.section.width - 36
+	local inner_x = 8
+	local box_w = math.min(96, frame_w - 76)
+	local box_x = frame_w - 8 - box_w
+	draw_text(ui, frame, self.name, inner_x, 6, 10)
+	local field = make_box(ui, frame, box_x, 2, box_w, 20, ui.theme.dark, 1, 3)
+	local edge = make_stroke(ui, field, "8B959F", 0.75, 0.85)
+	field.ClipsDescendants = true
+	local input = make_instance(ui, "TextBox", field, 6, 0, box_w - 12, 20)
 	input.BackgroundTransparency = 1
 	input.ClearTextOnFocus = false
 	input.ClipsDescendants = true
-	input.Font = Enum.Font.Arcade
-	input.TextSize = round_px(11)
+	input.Font = ui_font
+	input.TextSize = text_size_px(9.5)
+	input.TextTruncate = Enum.TextTruncate.AtEnd
 	input.TextColor3 = color(ui.theme.text)
 	input.PlaceholderColor3 = color(ui.theme.muted)
 	input.PlaceholderText = self.options.placeholder or "Type..."
@@ -1472,13 +1516,17 @@ end
 
 function control_methods:_build_color_picker(frame, owner)
 	local ui = self.ui
+	local frame_w = self.module.section.width - 36
+	local inner_x = 8
+	local inner_w = frame_w - 16
+	local right_x = frame_w - 8
 	local hue, saturation, value = Color3.fromHex(self.value):ToHSV()
-	draw_text(ui, frame, self.name, 9, 0, 10)
-	local swatch = make_box(ui, frame, 191, 0, 24, 10, self.value, 1, 2)
+	draw_text(ui, frame, self.name, inner_x, 0, 10)
+	local swatch = make_box(ui, frame, right_x - 24, 0, 24, 10, self.value, 1, 2)
 	self.swatch = swatch
 
 	local square_y = 16
-	local square = make_box(ui, frame, 9, square_y, 206, 46, "FFFFFF", 1, 2)
+	local square = make_box(ui, frame, inner_x, square_y, inner_w, 46, "FFFFFF", 1, 2)
 	local function gradient(target, color_sequence, transparency_sequence, rotation)
 		local gradient_object = Instance.new("UIGradient")
 		if color_sequence then gradient_object.Color = color_sequence end
@@ -1487,12 +1535,12 @@ function control_methods:_build_color_picker(frame, owner)
 		gradient_object.Parent = target
 		return gradient_object
 	end
-	local white_layer = make_box(ui, frame, 9, square_y, 206, 46, "FFFFFF", 1, 2)
+	local white_layer = make_box(ui, frame, inner_x, square_y, inner_w, 46, "FFFFFF", 1, 2)
 	gradient(white_layer, nil, NumberSequence.new(0, 1))
-	local black_layer = make_box(ui, frame, 9, square_y, 206, 46, "000000", 1, 2)
+	local black_layer = make_box(ui, frame, inner_x, square_y, inner_w, 46, "000000", 1, 2)
 	gradient(black_layer, nil, NumberSequence.new(1, 0), 90)
 
-	local hue_bar = make_box(ui, frame, 9, square_y + 52, 206, 8, "FFFFFF", 1, 2)
+	local hue_bar = make_box(ui, frame, inner_x, square_y + 52, inner_w, 8, "FFFFFF", 1, 2)
 	local hue_points = {}
 	for index = 0, 6 do
 		table.insert(hue_points, ColorSequenceKeypoint.new(index / 6, Color3.fromHSV(index / 6, 1, 1)))
@@ -1502,15 +1550,19 @@ function control_methods:_build_color_picker(frame, owner)
 	local ring = make_box(ui, frame, 0, 0, 7, 7, "FFFFFF", 0, 4)
 	make_stroke(ui, ring, "FFFFFF", 1, 1)
 	local marker = make_box(ui, frame, 0, square_y + 50, 4, 12, "FFFFFF", 1, 1)
-	make_stroke(ui, marker, ui.theme.shadow, 0.8, 1)
+	make_stroke(ui, marker, ui.theme.shadow, 0.8, 0.85)
 
 	local function draw_color()
 		local base = Color3.fromHSV(hue, 1, 1)
 		square.BackgroundColor3 = base
 		local selected = Color3.fromHSV(hue, saturation, value)
 		swatch.BackgroundColor3 = selected
-		set_position(ring, 9 + 206 * saturation - 3.5, square_y + 46 * (1 - value) - 3.5)
-		set_position(marker, 9 + 206 * hue - 2, square_y + 50)
+		set_position(
+			ring,
+			inner_x + math.clamp(inner_w * saturation - 3.5, 0, inner_w - 7),
+			square_y + math.clamp(46 * (1 - value) - 3.5, 0, 46 - 7)
+		)
+		set_position(marker, inner_x + math.clamp(inner_w * hue - 2, 0, inner_w - 4), square_y + 50)
 		self.value = selected:ToHex()
 		self.stored[self.id] = self.value
 	end
@@ -1520,7 +1572,7 @@ function control_methods:_build_color_picker(frame, owner)
 		draw_color()
 	end
 
-	local saturation_button = make_button(ui, frame, 9, square_y, 206, 46)
+	local saturation_button = make_button(ui, frame, inner_x, square_y, inner_w, 46)
 	connect(ui, saturation_button.InputBegan, function(input)
 		if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
 		local p, s = saturation_button.AbsolutePosition, saturation_button.AbsoluteSize
@@ -1539,7 +1591,7 @@ function control_methods:_build_color_picker(frame, owner)
 		)
 	end, owner)
 
-	local hue_button = make_button(ui, frame, 9, square_y + 50, 206, 12)
+	local hue_button = make_button(ui, frame, inner_x, square_y + 50, inner_w, 12)
 	connect(ui, hue_button.InputBegan, function(input)
 		if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
 		local p, s = hue_button.AbsolutePosition, hue_button.AbsoluteSize

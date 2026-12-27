@@ -1,3 +1,4 @@
+-- poop
 local players = game:GetService("Players")
 local user_input_service = game:GetService("UserInputService")
 local run_service = game:GetService("RunService")
@@ -110,6 +111,118 @@ local default_theme = {
 	off = "34343E",
 	knob = "FFFFFF",
 	shadow = "000000",
+}
+
+local design_width = 1344
+local design_height = 756
+local pixel_scale = 2
+
+local function round_px(value)
+	return math.floor(value * pixel_scale + 0.5)
+end
+
+local function color(hex_value)
+	return Color3.fromHex(hex_value)
+end
+
+local function set_position(object, x, y)
+	object.Position = UDim2.fromOffset(round_px(x), round_px(y))
+end
+
+local function set_size(object, width, height)
+	object.Size = UDim2.fromOffset(round_px(width), round_px(height))
+end
+
+local font_options = {
+	Gotham = Enum.Font.Gotham,
+	GothamMedium = Enum.Font.GothamMedium,
+	GothamSemibold = Enum.Font.GothamSemibold,
+	GothamBold = Enum.Font.GothamBold,
+	SourceSans = Enum.Font.SourceSans,
+	SourceSansSemibold = Enum.Font.SourceSansSemibold,
+	SourceSansBold = Enum.Font.SourceSansBold,
+	Roboto = Enum.Font.Roboto,
+	RobotoMono = Enum.Font.RobotoMono,
+	Ubuntu = Enum.Font.Ubuntu,
+	Nunito = Enum.Font.Nunito,
+	Code = Enum.Font.Code,
+	FredokaOne = Enum.Font.FredokaOne,
+	Oswald = Enum.Font.Oswald,
+	Merriweather = Enum.Font.Merriweather,
+	Jura = Enum.Font.Jura,
+	Michroma = Enum.Font.Michroma,
+	SciFi = Enum.Font.SciFi,
+	IndieFlower = Enum.Font.IndieFlower,
+	PermanentMarker = Enum.Font.PermanentMarker,
+	Creepster = Enum.Font.Creepster,
+}
+local font_list = {
+	"GothamMedium", "GothamSemibold", "GothamBold", "Gotham",
+	"SourceSansSemibold", "SourceSansBold", "SourceSans",
+	"Roboto", "RobotoMono", "Ubuntu", "Nunito", "Code",
+	"FredokaOne", "Oswald", "Merriweather", "Jura", "Michroma",
+	"SciFi", "IndieFlower", "PermanentMarker", "Creepster",
+}
+local ui_font = Enum.Font.GothamMedium
+local hud_font = Enum.Font.GothamMedium
+
+local theme_presets = {
+	Default = {
+		panel = "131317", header = "0F0F13", edge = "26262E",
+		row = "1A1A20", row_edge = "24242D", row_on = "251D23",
+		on_edge = "E89CB1", accent = "EE9EB5", accent_alt = "A9A4F5",
+		text = "F0F0F5", muted = "9494A3", dark = "0D0D11",
+		off = "30303A", knob = "FFFFFF", shadow = "000000",
+	},
+	Midnight = {
+		panel = "0F141C", header = "0B0F16", edge = "202A38",
+		row = "161D28", row_edge = "243041", row_on = "19273B",
+		on_edge = "7CB7F8", accent = "7CB7F8", accent_alt = "9FA8F8",
+		text = "EDF2F8", muted = "8F9EB3", dark = "0A0E14",
+		off = "2B3748", knob = "FFFFFF", shadow = "000000",
+	},
+	Catppuccin = {
+		panel = "1E1E2E", header = "181825", edge = "313244",
+		row = "252538", row_edge = "36384C", row_on = "342942",
+		on_edge = "CBA6F7", accent = "CBA6F7", accent_alt = "F5C2E7",
+		text = "CDD6F4", muted = "9BA3BD", dark = "11111B",
+		off = "45475A", knob = "F5E0DC", shadow = "090910",
+	},
+	Matcha = {
+		panel = "131815", header = "0F1311", edge = "24302A",
+		row = "1A211D", row_edge = "293730", row_on = "1F2E26",
+		on_edge = "8CC5A3", accent = "8CC5A3", accent_alt = "B5DEC5",
+		text = "ECF3EE", muted = "91A397", dark = "0C100E",
+		off = "2F3D35", knob = "FFFFFF", shadow = "000000",
+	},
+	Amber = {
+		panel = "161311", header = "110E0D", edge = "2C2521",
+		row = "1E1A17", row_edge = "332B26", row_on = "2E231B",
+		on_edge = "E5B073", accent = "E5B073", accent_alt = "EBA38A",
+		text = "F5F0EB", muted = "A89C92", dark = "0D0B0A",
+		off = "3A312B", knob = "FFFFFF", shadow = "000000",
+	},
+	Monochrome = {
+		panel = "111113", header = "0C0C0E", edge = "26262B",
+		row = "18181B", row_edge = "27272A", row_on = "26262B",
+		on_edge = "D4D4D8", accent = "E4E4E7", accent_alt = "A1A1AA",
+		text = "FAFAFA", muted = "8B8B94", dark = "09090B",
+		off = "323238", knob = "FFFFFF", shadow = "000000",
+	},
+	Nord = {
+		panel = "242933", header = "1E222A", edge = "3B4252",
+		row = "2E3440", row_edge = "434C5E", row_on = "31404E",
+		on_edge = "88C0D0", accent = "88C0D0", accent_alt = "81A1C1",
+		text = "ECEFF4", muted = "AEB8C7", dark = "1B1F27",
+		off = "434C5E", knob = "ECEFF4", shadow = "12151B",
+	},
+	Cherry = {
+		panel = "161114", header = "110D0F", edge = "2E2128",
+		row = "1E171B", row_edge = "36272F", row_on = "331E26",
+		on_edge = "F08A9E", accent = "F08A9E", accent_alt = "F6B8C4",
+		text = "F7EEF2", muted = "AB949E", dark = "0E0A0C",
+		off = "3D2C34", knob = "FFFFFF", shadow = "000000",
+	},
 }
 
 local design_width = 1344
@@ -497,9 +610,28 @@ local function safe_hex(color_value)
 	return "F7B6C2"
 end
 
+local function get_guard_env()
+	if type(getgenv) == "function" then
+		local ok, result = pcall(getgenv)
+		if ok and type(result) == "table" then
+			return result
+		end
+	end
+	return _G
+end
+
 function ui_library.new(options)
 	options = options or {}
+	local guard_env = get_guard_env()
+	local guard_key = "__catgirl_ui_instance_" .. tostring(options.name or "ScreenGui")
+	if guard_env[guard_key] and not guard_env[guard_key].destroyed then
+		warn("[catgirl_ui] already running! Uninject first before running again.")
+		return nil
+	end
 	local self = setmetatable({}, ui_library)
+	self._guard_env = guard_env
+	self._guard_key = guard_key
+	guard_env[guard_key] = self
 
 	self.destroyed = false
 	self.z_index = 1
@@ -511,10 +643,13 @@ function ui_library.new(options)
 	self.theme_name = "Default"
 	self.scale_mode = "Auto"
 	self.custom_scale = 0.88
+	self.custom_tab_width = 218
+	self.custom_row_height = 34
 	self.hud_enabled = true
 	self.watermark_visible = true
 	self.watermark_theme = "Normal"
 	self.array_visible = true
+	self.array_align = "Right"
 	self.array_case = "Default"
 	self.array_sort = "Longest"
 	self.show_suffix = true
@@ -886,12 +1021,21 @@ function ui_library:_make_array_item(name)
 	end
 
 	item.slide = make_motion(self, 1, function(value, speed)
-		local right_edge = self.array_right_x or (design_width - 4)
-		item.x = right_edge - item.width + value * (item.width + 24)
+		local align = self.array_align or "Right"
+		if align == "Left" then
+			local left_edge = self.logo_base_x or 8
+			item.x = left_edge - value * (item.width + 24)
+		elseif align == "Center" then
+			local center_x = (design_width - item.width) * 0.5
+			item.x = center_x + value * 40
+		else
+			local right_edge = self.array_right_x or (design_width - 4)
+			item.x = right_edge - item.width + value * (item.width + 24)
+		end
 		place()
 		local smear = math.min(math.abs(speed) * 9, 46)
-		set_position(item.trail, speed < 0 and item.width - 8 or -smear, 3)
-		set_size(item.trail, smear, 21)
+		set_position(item.trail, (align == "Left") and -smear or (speed < 0 and item.width - 8 or -smear), 3)
+		set_size(item.trail, align == "Center" and 0 or smear, 21)
 		item.trail.BackgroundTransparency = 1 - math.min(smear / 90, 0.4)
 		item.frame.Visible = value < 0.98
 	end, 260, 24)
@@ -906,20 +1050,24 @@ function ui_library:_update_array_item_text(item, base, suffix)
 	local base_w = text_width(base, 13)
 	local suf_w = #suffix > 0 and text_width(suffix, 13) or 0
 	local total_w = base_w + suf_w
-	local body_w = total_w + 22
+	local align = self.array_align or "Right"
+	local body_w = align == "Center" and (total_w + 18) or (total_w + 20)
+	local text_x = align == "Left" and 12 or (align == "Center" and 9 or 7)
 	item.name = base
 	item.suffix = suffix
 	item.text_w = total_w
 	item.width = body_w
 	item.label.Text = base
+	set_position(item.label, text_x, 6)
 	set_size(item.label, math.max(base_w, 1), 16)
 	item.suffix_label.Text = suffix
 	item.suffix_label.Visible = #suffix > 0
-	set_position(item.suffix_label, 8 + base_w, 6)
+	set_position(item.suffix_label, text_x + base_w, 6)
 	set_size(item.suffix_label, math.max(suf_w, 1), 16)
 	set_size(item.frame, body_w, 27)
 	set_size(item.body, body_w, 27)
-	set_position(item.bar, body_w - 6, 4)
+	item.bar.Visible = align ~= "Center"
+	set_position(item.bar, align == "Left" and 3 or (body_w - 6.5), 4)
 	if item.slide then
 		item.slide.apply(item.slide.value, item.slide.velocity)
 	end
@@ -1188,6 +1336,7 @@ function ui_library:create_section(title, options)
 	table.insert(panel.backs, back)
 
 	local header = make_box(self, panel.frame, 2, 1, width - 3, 42, self.theme.header, 1, 6)
+	panel.header = header
 	make_box(self, header, 6, 9, 4, 24, self.theme.accent, 1, 2)
 	draw_text(self, header, title, 16, 13, 15)
 
@@ -1204,6 +1353,7 @@ function ui_library:create_section(title, options)
 	panel.content.BackgroundTransparency = 1
 
 	local drag_area_button = make_button(self, panel.frame, 0, 0, width, 44)
+	panel.drag_area_button = drag_area_button
 	connect(self, drag_area_button.InputBegan, function(input)
 		if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
 		self.z_index += 1
@@ -1222,10 +1372,11 @@ function ui_library:create_section(title, options)
 end
 
 function section_methods:layout()
+	local row_h = (self.ui.scale_mode == "Custom" and self.ui.custom_row_height) or 34
 	local y = 6
 	for _, module in ipairs(self.modules) do
 		set_position(module.row, 10, y)
-		y += 34
+		y += row_h
 		local has_controls = #module.controls > 0
 		local open = has_controls and math.max(module.open_motion.value, 0) or 0
 		if module.drawer then
@@ -1312,6 +1463,8 @@ function section_methods:create_toggle(options)
 	local glow_edge = make_stroke(ui, glow, ui.theme.on_edge, 0, 1.6)
 	module.glow = glow
 	local row_button = make_button(ui, row, 0, 0, self.width - 20, 34)
+	module.glow = glow
+	module.row_button = row_button
 	connect(ui, row_button.Activated, function() module:toggle() end, module)
 	connect(ui, row_button.MouseButton2Click, function()
 		if #module.controls == 0 then return end
@@ -1334,6 +1487,7 @@ function section_methods:create_toggle(options)
 	module.plus_glyph = plus_glyph
 
 	local track = make_box(ui, row, self.width - 62, 7.5, 36, 19, ui.theme.off, 1, 5)
+	module.track = track
 	local track_edge = make_stroke(ui, track, ui.theme.accent, 0, 2.5)
 	local knob = make_box(ui, track, 2, 2, 15, 15, ui.theme.knob, 1, 3)
 	module.switch_motion = make_motion(ui, module.enabled and 1 or 0, function(value, speed)
@@ -1358,21 +1512,31 @@ function section_methods:create_toggle(options)
 	end, 420, 16)
 
 	function module:_layout_row()
+		local row_h = (ui.scale_mode == "Custom" and ui.custom_row_height) or 34
+		local row_w = self.section.width - 20
+		set_size(module.row, row_w, row_h)
+		if module.glow then set_size(module.glow, row_w, row_h) end
+		if module.row_button then set_size(module.row_button, row_w, row_h) end
+		if module.track then set_position(module.track, self.section.width - 62, (row_h - 19) * 0.5) end
 		local key_w = key_box.Size.X.Offset / pixel_scale
 		local key_left = self.section.width - 74 - key_w
+		module.key_x = key_left
+		set_position(key_box, key_left, (row_h - 17) * 0.5)
+		set_position(module.key_button, key_left, (row_h - 19) * 0.5)
 		local has_controls = #module.controls > 0
 		local reserve = has_controls and 25 or 6
 		local max_label_w = math.max(key_left - 8 - reserve, 36)
 		local desired_w = text_width(module.name, label_cap)
 		local label_w = math.min(desired_w, max_label_w)
+		set_position(module.label, 8, (row_h - (label_cap + 3)) * 0.5)
 		set_size(module.label, math.max(label_w, 1), label_cap + 3)
 		if module.plus then
 			module.plus.Visible = has_controls
-			set_position(module.plus, 8 + label_w + 6, 10.5)
+			set_position(module.plus, 8 + label_w + 6, (row_h - 13) * 0.5)
 		end
 		if module.plus_button then
 			module.plus_button.Visible = has_controls
-			set_position(module.plus_button, 8 + label_w + 4, 7.5)
+			set_position(module.plus_button, 8 + label_w + 4, (row_h - 19) * 0.5)
 		end
 	end
 
@@ -2463,7 +2627,27 @@ function ui_library:_build_builtin_settings()
 		callback = function(val) self:set_font(val, "gui") end,
 	})
 
-	local scale_slider
+	local scale_slider, width_slider, height_slider
+	local function apply_panel_dims()
+		local target_w = (self.scale_mode == "Custom" and self.custom_tab_width) or 218
+		for _, panel in ipairs(self.panels) do
+			panel.width = target_w
+			if panel.header then set_size(panel.header, target_w - 3, 42) end
+			if panel.drag_area_button then set_size(panel.drag_area_button, target_w, 44) end
+			if panel.content then set_size(panel.content, target_w, 756) end
+			for _, mod in ipairs(panel.modules) do
+				if mod._layout_row then mod:_layout_row() end
+				if mod.drawer then mod:_reflow_drawer() end
+			end
+			panel:layout()
+		end
+	end
+	local function refresh_scale_controls(mode)
+		local show = (mode == "Custom")
+		if scale_slider then scale_slider:set_visible(show) end
+		if width_slider then width_slider:set_visible(show) end
+		if height_slider then height_slider:set_visible(show) end
+	end
 	clickgui_mod:create_dropdown({
 		id = "_builtin_scale_mode",
 		name = "Scale",
@@ -2472,7 +2656,8 @@ function ui_library:_build_builtin_settings()
 		fire_initial = true,
 		callback = function(val)
 			self.scale_mode = val
-			if scale_slider then scale_slider:set_visible(val == "Custom") end
+			refresh_scale_controls(val)
+			apply_panel_dims()
 			if self.fit_viewport then self.fit_viewport() end
 		end,
 	})
@@ -2492,6 +2677,34 @@ function ui_library:_build_builtin_settings()
 			end
 		end,
 	})
+	width_slider = clickgui_mod:create_slider({
+		id = "_builtin_tab_width",
+		name = "Tab Width",
+		min = 200,
+		max = 300,
+		default = self.custom_tab_width,
+		step = 2,
+		format = "%.0f",
+		fire_initial = false,
+		callback = function(val)
+			self.custom_tab_width = val
+			if self.scale_mode == "Custom" then apply_panel_dims() end
+		end,
+	})
+	height_slider = clickgui_mod:create_slider({
+		id = "_builtin_row_height",
+		name = "Row Height",
+		min = 28,
+		max = 44,
+		default = self.custom_row_height,
+		step = 1,
+		format = "%.0f",
+		fire_initial = false,
+		callback = function(val)
+			self.custom_row_height = val
+			if self.scale_mode == "Custom" then apply_panel_dims() end
+		end,
+	})
 
 	local custom_color_controls = {}
 	local reset_control
@@ -2506,7 +2719,7 @@ function ui_library:_build_builtin_settings()
 	clickgui_mod:create_dropdown({
 		id = "_builtin_theme_preset",
 		name = "Theme",
-		items = {"Default", "Catppuccin", "Nord", "Dracula", "TokyoNight", "RosePine", "Christmas", "Halloween", "Ocean", "Sakura", "Custom"},
+		items = {"Default", "Midnight", "Catppuccin", "Matcha", "Amber", "Monochrome", "Nord", "Cherry", "Custom"},
 		default = self.theme_name,
 		fire_initial = true,
 		callback = function(val)
@@ -2564,7 +2777,7 @@ function ui_library:_build_builtin_settings()
 		table.insert(custom_color_controls, picker)
 	end
 
-	scale_slider:set_visible(self.scale_mode == "Custom")
+	refresh_scale_controls(self.scale_mode)
 	refresh_theme_controls_visibility(self.theme_name)
 
 	local hud_mod = client_sec:create_toggle({
@@ -2616,6 +2829,17 @@ function ui_library:_build_builtin_settings()
 		callback = function(on)
 			self.array_visible = on
 			self:_apply_hud_visibility()
+		end,
+	})
+	hud_mod:create_dropdown({
+		id = "_builtin_array_align",
+		name = "Array Align",
+		items = {"Right", "Center", "Left"},
+		default = self.array_align,
+		fire_initial = true,
+		callback = function(val)
+			self.array_align = val
+			self:_refresh_array_list()
 		end,
 	})
 	hud_mod:create_dropdown({
@@ -2728,6 +2952,9 @@ function ui_library:destroy()
 	self:save_config()
 
 	self.destroyed = true
+	if self._guard_env and self._guard_key and self._guard_env[self._guard_key] == self then
+		self._guard_env[self._guard_key] = nil
+	end
 	self.binding = nil
 	self.dragging = nil
 	self.panel_drag = nil

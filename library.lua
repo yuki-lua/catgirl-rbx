@@ -40,21 +40,21 @@ local logo_shapes = {
 }
 
 local default_theme = {
-	panel = "2B343E",
-	header = "252E38",
-	edge = "3D4953",
-	row = "2F3943",
-	row_edge = "3B4651",
-	row_on = "514850",
-	on_edge = "F3C3CD",
-	accent = "F7B6C2",
-	accent_alt = "D9B8FF",
-	text = "F6F7F9",
-	muted = "BCC4CC",
-	dark = "1C242C",
-	off = "4D5863",
-	knob = "FFF4F6",
-	shadow = "101820",
+	panel = "16161A",
+	header = "111115",
+	edge = "2A2A32",
+	row = "1C1C22",
+	row_edge = "272730",
+	row_on = "261E24",
+	on_edge = "E899AE",
+	accent = "F2A6B8",
+	accent_alt = "B8A4F8",
+	text = "F2F2F7",
+	muted = "9898A6",
+	dark = "0F0F13",
+	off = "34343E",
+	knob = "FFFFFF",
+	shadow = "000000",
 }
 
 local design_width = 1344
@@ -77,7 +77,7 @@ local function set_size(object, width, height)
 	object.Size = UDim2.fromOffset(round_px(width), round_px(height))
 end
 
-local ui_font = Enum.Font.Code
+local ui_font = Enum.Font.GothamMedium
 
 local function text_size_px(cap)
 	return math.max(round_px(cap * 1.15), 10)
@@ -92,7 +92,7 @@ local function text_width(value, cap)
 	if ok and bounds then
 		return bounds.X / pixel_scale
 	end
-	return #value * cap * 0.58
+	return #value * cap * 0.52
 end
 
 local function fit_text(value, cap, maximum_width)
@@ -799,8 +799,8 @@ end
 
 function ui_library:create_section(title, options)
 	options = options or {}
-	local section_names = {[1] = "COMBAT", [2] = "MOVEMENT", [3] = "RENDER", [4] = "PLAYER", [5] = "MISC"}
-	if type(title) == "number" then title = section_names[title] or ("SECTION " .. tostring(title)) end
+	local section_names = {[1] = "Combat", [2] = "Movement", [3] = "Render", [4] = "Player", [5] = "Misc"}
+	if type(title) == "number" then title = section_names[title] or ("Section " .. tostring(title)) end
 	assert(type(title) == "string" and title ~= "", "section title must be a non-empty string or section index")
 	local index = #self.panels + 1
 	local column = (index - 1) % 4
@@ -1009,7 +1009,7 @@ function section_methods:create_toggle(options)
 
 	function module:_layout_row()
 		local key_w = key_box.Size.X.Offset / pixel_scale
-		local key_left = self.section.width - 66 - key_w
+		local key_left = self.section.width - 74 - key_w
 		local has_controls = #module.controls > 0
 		local reserve = has_controls and 25 or 6
 		local max_label_w = math.max(key_left - 8 - reserve, 36)
@@ -1032,10 +1032,10 @@ function section_methods:create_toggle(options)
 		module.shown_key = current
 		local width = math.max(text_width(current, 9) + 8, 24)
 		set_size(key_box, width, 17)
-		module.key_x = self.section.width - 66 - width
+		module.key_x = self.section.width - 74 - width
 		set_position(key_box, module.key_x, 8.5)
 		set_size(module.key_button, width, 19)
-		set_position(module.key_button, self.section.width - 66 - width, 7.5)
+		set_position(module.key_button, self.section.width - 74 - width, 7.5)
 		if module.key_text then module.key_text:Destroy() end
 		module.key_text = draw_text(ui, key_box, current, (width - text_width(current, 9)) / 2, 4, 9, ui.theme.muted)
 		if module._layout_row then module:_layout_row() end
@@ -1500,8 +1500,8 @@ function control_methods:_build_textbox(frame, owner)
 	local box_w = math.min(96, frame_w - 76)
 	local box_x = frame_w - 8 - box_w
 	draw_text(ui, frame, self.name, inner_x, 5, 11)
-	local field = make_box(ui, frame, box_x, 2, box_w, 20, ui.theme.dark, 1, 3)
-	local edge = make_stroke(ui, field, "8B959F", 0.75, 0.85)
+	local field = make_box(ui, frame, box_x, 2, box_w, 20, "0B0B0F", 1, 3)
+	local edge = make_stroke(ui, field, ui.theme.on_edge, 0.55, 1.15)
 	field.ClipsDescendants = true
 	local input = make_instance(ui, "TextBox", field, 6, 0, box_w - 12, 20)
 	input.BackgroundTransparency = 1
@@ -1519,8 +1519,10 @@ function control_methods:_build_textbox(frame, owner)
 	self.input = input
 
 	local focus_motion = make_motion(ui, 0, function(value)
-		edge.Color = color(ui.theme.muted):Lerp(color(ui.theme.accent), math.clamp(value, 0, 1))
-		edge.Thickness = round_px(1 + math.max(value, 0) * 0.8)
+		local t = math.clamp(value, 0, 1)
+		edge.Color = color(ui.theme.on_edge):Lerp(color(ui.theme.accent), t)
+		edge.Transparency = 0.45 - t * 0.35
+		edge.Thickness = round_px(1.15 + math.max(value, 0) * 0.55)
 	end)
 	connect(ui, input.Focused, function() move_motion(ui, focus_motion, 1) end, owner)
 	connect(ui, input.FocusLost, function()

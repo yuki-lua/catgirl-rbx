@@ -1171,7 +1171,7 @@ function module_methods:_build_drawer()
 	self.drawer = make_instance(ui, "Frame", self.section.content, 10, 0, self.section.width - 20, 0)
 	self.drawer.Name = "drawer_" .. self.id:gsub("%W", "_")
 	self.drawer.ClipsDescendants = true
-	local body = make_box(ui, self.drawer, 1, 1, self.section.width - 22, 10, "222B34", 1, 6)
+	local body = make_box(ui, self.drawer, 1, 1, self.section.width - 22, 10, ui.theme.row, 1, 6)
 	self.drawer_body = body
 	make_stroke(ui, body, ui.theme.accent, 0.8, 1)
 

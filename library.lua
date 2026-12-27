@@ -962,7 +962,11 @@ function section_methods:create_toggle(options)
 	module.glow = glow
 	local row_button = make_button(ui, row, 0, 0, self.width - 20, 34)
 	connect(ui, row_button.Activated, function() module:toggle() end, module)
-
+	connect(ui, row_button.MouseButton2Click, function()
+		if #module.controls == 0 then return end
+		module:set_open(module.open_motion.target < 0.5)
+	end, module)
+	
 	local label_cap = 12
 	local label = draw_text(ui, row, module.name, 8, 10, label_cap, ui.theme.text, "L", 100)
 	module.label = label

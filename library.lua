@@ -1,4 +1,3 @@
--- miaw :3
 local players = game:GetService("Players")
 local user_input_service = game:GetService("UserInputService")
 local run_service = game:GetService("RunService")
@@ -40,154 +39,111 @@ local logo_shapes = {
 	{85.0456,54.5137,7.2948,7.2948,"C98793"},
 }
 
-local logo_themes = {
-	Normal = logo_shapes,
-	Christmas = {
-		-- cat body
-		{46.7477,39.3161,8.5106,39.5137,"F6F7F9"},
-		{55.2584,32.6292,35.2584,7.2948,"F6F7F9"},
-		{90.5167,39.924,8.5106,8.5106,"F6F7F9"},
-		{90.5167,69.7112,8.5106,8.5106,"F6F7F9"},
-		{46.7477,78.8298,43.769,7.9027,"F6F7F9"},
-		{25.4711,52.0821,9.7264,7.2948,"F6F7F9"},
-		{30.3343,56.9453,8.5106,18.845,"F6F7F9"},
-		{34.5897,72.7508,8.5106,9.7264,"F6F7F9"},
-		{38.845,80.0456,8.5106,6.6869,"F6F7F9"},
+local function cat_base(body_col, ear_col, eye_col, extras)
+	local shapes = {
+		-- C-shaped cat body
+		{46.7477,39.3161,8.5106,39.5137,body_col},
+		{55.2584,32.6292,35.2584,7.2948,body_col},
+		{90.5167,39.924,8.5106,8.5106,body_col},
+		{90.5167,69.7112,8.5106,8.5106,body_col},
+		{46.7477,78.8298,43.769,7.9027,body_col},
+		-- tail
+		{25.4711,52.0821,9.7264,7.2948,body_col},
+		{30.3343,56.9453,8.5106,18.845,body_col},
+		{34.5897,72.7508,8.5106,9.7264,body_col},
+		{38.845,80.0456,8.5106,6.6869,body_col},
 		-- ears
-		{47.9635,27.1581,7.2948,5.4711,"F6F7F9"},
-		{51.6109,23.5106,10.3343,4.8632,"F6F7F9"},
-		{60.7295,27.1581,4.8632,5.4711,"F6F7F9"},
-		{78.9666,27.1581,4.8632,5.4711,"F6F7F9"},
-		{82.614,23.5106,10.9422,4.8632,"F6F7F9"},
-		{91.7325,27.1581,7.2948,5.4711,"F6F7F9"},
-		-- santa hat
-		{48,21,49,7,"FFFFFF"},
-		{54,14,34,7,"D9434F"},
-		{60,8,22,6,"D9434F"},
-		{68,4,10,4,"D9434F"},
-		{78,10,8,6,"D9434F"},
-		{84,14,8,8,"FFFFFF"},
-		-- festive eyes
-		{52.8267,54.5137,7.2948,7.2948,"5BD986"},
-		{85.0456,54.5137,7.2948,7.2948,"5BD986"},
-	},
-	Halloween = {
-		-- spooky dark cat body
-		{46.7477,39.3161,8.5106,39.5137,"2E2438"},
-		{55.2584,32.6292,35.2584,7.2948,"2E2438"},
-		{90.5167,39.924,8.5106,8.5106,"2E2438"},
-		{90.5167,69.7112,8.5106,8.5106,"2E2438"},
-		{46.7477,78.8298,43.769,7.9027,"2E2438"},
-		{25.4711,52.0821,9.7264,7.2948,"2E2438"},
-		{30.3343,56.9453,8.5106,18.845,"2E2438"},
-		{34.5897,72.7508,8.5106,9.7264,"2E2438"},
-		{38.845,80.0456,8.5106,6.6869,"2E2438"},
-		-- purple ears
-		{47.9635,27.1581,7.2948,5.4711,"9A5CFF"},
-		{51.6109,23.5106,10.3343,4.8632,"9A5CFF"},
-		{60.7295,27.1581,4.8632,5.4711,"9A5CFF"},
-		{78.9666,27.1581,4.8632,5.4711,"9A5CFF"},
-		{82.614,23.5106,10.9422,4.8632,"9A5CFF"},
-		{91.7325,27.1581,7.2948,5.4711,"9A5CFF"},
-		-- glowing pumpkin eyes
-		{52.8267,54.5137,7.2948,7.2948,"FF8C2A"},
-		{85.0456,54.5137,7.2948,7.2948,"FF8C2A"},
-	},
-	Neon = {
-		{46.7477,39.3161,8.5106,39.5137,"00F0FF"},
-		{55.2584,32.6292,35.2584,7.2948,"00F0FF"},
-		{90.5167,39.924,8.5106,8.5106,"00F0FF"},
-		{90.5167,69.7112,8.5106,8.5106,"00F0FF"},
-		{46.7477,78.8298,43.769,7.9027,"00F0FF"},
-		{25.4711,52.0821,9.7264,7.2948,"00F0FF"},
-		{30.3343,56.9453,8.5106,18.845,"00F0FF"},
-		{34.5897,72.7508,8.5106,9.7264,"00F0FF"},
-		{38.845,80.0456,8.5106,6.6869,"00F0FF"},
-		{47.9635,27.1581,7.2948,5.4711,"00F0FF"},
-		{51.6109,23.5106,10.3343,4.8632,"00F0FF"},
-		{60.7295,27.1581,4.8632,5.4711,"00F0FF"},
-		{78.9666,27.1581,4.8632,5.4711,"00F0FF"},
-		{82.614,23.5106,10.9422,4.8632,"00F0FF"},
-		{91.7325,27.1581,7.2948,5.4711,"00F0FF"},
-		{52.8267,54.5137,7.2948,7.2948,"FF2E97"},
-		{85.0456,54.5137,7.2948,7.2948,"FF2E97"},
-	},
-	Sakura = {
-		{46.7477,39.3161,8.5106,39.5137,"FFD1E3"},
-		{55.2584,32.6292,35.2584,7.2948,"FFD1E3"},
-		{90.5167,39.924,8.5106,8.5106,"FFD1E3"},
-		{90.5167,69.7112,8.5106,8.5106,"FFD1E3"},
-		{46.7477,78.8298,43.769,7.9027,"FFD1E3"},
-		{25.4711,52.0821,9.7264,7.2948,"FFD1E3"},
-		{30.3343,56.9453,8.5106,18.845,"FFD1E3"},
-		{34.5897,72.7508,8.5106,9.7264,"FFD1E3"},
-		{38.845,80.0456,8.5106,6.6869,"FFD1E3"},
-		{47.9635,27.1581,7.2948,5.4711,"FF8CB8"},
-		{51.6109,23.5106,10.3343,4.8632,"FF8CB8"},
-		{60.7295,27.1581,4.8632,5.4711,"FF8CB8"},
-		{78.9666,27.1581,4.8632,5.4711,"FF8CB8"},
-		{82.614,23.5106,10.9422,4.8632,"FF8CB8"},
-		{91.7325,27.1581,7.2948,5.4711,"FF8CB8"},
-		{52.8267,54.5137,7.2948,7.2948,"D94A7B"},
-		{85.0456,54.5137,7.2948,7.2948,"D94A7B"},
-	},
-	Golden = {
-		{46.7477,39.3161,8.5106,39.5137,"F5C45E"},
-		{55.2584,32.6292,35.2584,7.2948,"F5C45E"},
-		{90.5167,39.924,8.5106,8.5106,"F5C45E"},
-		{90.5167,69.7112,8.5106,8.5106,"F5C45E"},
-		{46.7477,78.8298,43.769,7.9027,"F5C45E"},
-		{25.4711,52.0821,9.7264,7.2948,"F5C45E"},
-		{30.3343,56.9453,8.5106,18.845,"F5C45E"},
-		{34.5897,72.7508,8.5106,9.7264,"F5C45E"},
-		{38.845,80.0456,8.5106,6.6869,"F5C45E"},
-		{47.9635,27.1581,7.2948,5.4711,"FFE08A"},
-		{51.6109,23.5106,10.3343,4.8632,"FFE08A"},
-		{60.7295,27.1581,4.8632,5.4711,"FFE08A"},
-		{78.9666,27.1581,4.8632,5.4711,"FFE08A"},
-		{82.614,23.5106,10.9422,4.8632,"FFE08A"},
-		{91.7325,27.1581,7.2948,5.4711,"FFE08A"},
-		{52.8267,54.5137,7.2948,7.2948,"5A3A0A"},
-		{85.0456,54.5137,7.2948,7.2948,"5A3A0A"},
-	},
-	Arctic = {
-		{46.7477,39.3161,8.5106,39.5137,"E3F4FF"},
-		{55.2584,32.6292,35.2584,7.2948,"E3F4FF"},
-		{90.5167,39.924,8.5106,8.5106,"E3F4FF"},
-		{90.5167,69.7112,8.5106,8.5106,"E3F4FF"},
-		{46.7477,78.8298,43.769,7.9027,"E3F4FF"},
-		{25.4711,52.0821,9.7264,7.2948,"E3F4FF"},
-		{30.3343,56.9453,8.5106,18.845,"E3F4FF"},
-		{34.5897,72.7508,8.5106,9.7264,"E3F4FF"},
-		{38.845,80.0456,8.5106,6.6869,"E3F4FF"},
-		{47.9635,27.1581,7.2948,5.4711,"88C0D0"},
-		{51.6109,23.5106,10.3343,4.8632,"88C0D0"},
-		{60.7295,27.1581,4.8632,5.4711,"88C0D0"},
-		{78.9666,27.1581,4.8632,5.4711,"88C0D0"},
-		{82.614,23.5106,10.9422,4.8632,"88C0D0"},
-		{91.7325,27.1581,7.2948,5.4711,"88C0D0"},
-		{52.8267,54.5137,7.2948,7.2948,"38BDF8"},
-		{85.0456,54.5137,7.2948,7.2948,"38BDF8"},
-	},
-	Void = {
-		{46.7477,39.3161,8.5106,39.5137,"141418"},
-		{55.2584,32.6292,35.2584,7.2948,"141418"},
-		{90.5167,39.924,8.5106,8.5106,"141418"},
-		{90.5167,69.7112,8.5106,8.5106,"141418"},
-		{46.7477,78.8298,43.769,7.9027,"141418"},
-		{25.4711,52.0821,9.7264,7.2948,"141418"},
-		{30.3343,56.9453,8.5106,18.845,"141418"},
-		{34.5897,72.7508,8.5106,9.7264,"141418"},
-		{38.845,80.0456,8.5106,6.6869,"141418"},
-		{47.9635,27.1581,7.2948,5.4711,"2A2A34"},
-		{51.6109,23.5106,10.3343,4.8632,"2A2A34"},
-		{60.7295,27.1581,4.8632,5.4711,"2A2A34"},
-		{78.9666,27.1581,4.8632,5.4711,"2A2A34"},
-		{82.614,23.5106,10.9422,4.8632,"2A2A34"},
-		{91.7325,27.1581,7.2948,5.4711,"2A2A34"},
-		{52.8267,54.5137,7.2948,7.2948,"FFFFFF"},
-		{85.0456,54.5137,7.2948,7.2948,"FFFFFF"},
-	},
+		{47.9635,27.1581,7.2948,5.4711,ear_col},
+		{51.6109,23.5106,10.3343,4.8632,ear_col},
+		{60.7295,27.1581,4.8632,5.4711,ear_col},
+		{78.9666,27.1581,4.8632,5.4711,ear_col},
+		{82.614,23.5106,10.9422,4.8632,ear_col},
+		{91.7325,27.1581,7.2948,5.4711,ear_col},
+		-- blush eyes
+		{52.8267,54.5137,7.2948,7.2948,eye_col},
+		{85.0456,54.5137,7.2948,7.2948,eye_col},
+	}
+	if extras then
+		for _, r in ipairs(extras) do
+			table.insert(shapes, r)
+		end
+	end
+	return shapes
+end
+
+local logo_themes = {
+	Normal = cat_base("F6F7F9", "F6F7F9", "E6A1AF"),
+	Christmas = cat_base("F6F7F9", "F6F7F9", "E6A1AF", {
+		-- santa hat brim & tilted red cap
+		{47,20,52,6.5,"FFFFFF"},
+		{53,13,36,7,"D9434F"},
+		{59,7,24,6,"D9434F"},
+		{67,3,11,4,"D9434F"},
+		{79,9,9,6,"D9434F"},
+		{85,13,9,9,"FFFFFF"},
+		-- cozy scarf accent on tail base
+		{46,74,44,4.5,"D9434F"},
+		{60,74,8,4.5,"FFFFFF"},
+		{76,74,8,4.5,"5BD986"},
+	}),
+	Halloween = cat_base("2E233A", "3E2F4F", "FF8C2A", {
+		-- witch hat brim & pointed crown
+		{41,22,63,5,"1A1422"},
+		{53,16,38,6,"FF8C2A"},
+		{56,9,28,7,"231A2E"},
+		{62,3,16,6,"231A2E"},
+		{69,-1,8,4,"231A2E"},
+	}),
+	Crown = cat_base("F6F7F9", "F6F7F9", "E6A1AF", {
+		-- golden pixel crown between ears
+		{61,21,23,6,"F5C45E"},
+		{61,15,5,6,"F5C45E"},
+		{70,12,5,9,"F5C45E"},
+		{79,15,5,6,"F5C45E"},
+		-- crown jewels
+		{62.5,22.5,3,3,"E0485C"},
+		{71,19,3,3,"38BDF8"},
+		{80,22.5,3,3,"E0485C"},
+	}),
+	Halo = cat_base("F6F7F9", "F6F7F9", "E6A1AF", {
+		-- floating golden angel halo
+		{56,8,34,4,"FFE07A"},
+		{51,11,5,4,"FFE07A"},
+		{90,11,5,4,"FFE07A"},
+		{56,14,34,3.5,"F5C45E"},
+	}),
+	Devil = cat_base("241B24", "241B24", "FF4D6D", {
+		-- curved crimson horns
+		{49,21,6,7,"E0485C"},
+		{46,15,6,6,"E0485C"},
+		{43,10,5,5,"B82D42"},
+		{90,21,6,7,"E0485C"},
+		{93,15,6,6,"E0485C"},
+		{97,10,5,5,"B82D42"},
+	}),
+	Headphones = cat_base("F6F7F9", "F6F7F9", "E6A1AF", {
+		-- headband arc
+		{48,18,50,4,"B8A4F8"},
+		{44,21,5,26,"B8A4F8"},
+		{97,21,5,26,"B8A4F8"},
+		-- earcups
+		{39,42,8,20,"F2A6B8"},
+		{41,45,4,14,"2A2633"},
+		{98,42,8,20,"F2A6B8"},
+		{100,45,4,14,"2A2633"},
+	}),
+	Sunglasses = cat_base("F6F7F9", "F6F7F9", "E6A1AF", {
+		-- cool pixel sunglasses
+		{46,51,55,4,"14141A"},
+		{49,54,18,10,"14141A"},
+		{78,54,18,10,"14141A"},
+		{67,55,11,3.5,"14141A"},
+		-- glass shine
+		{51,56,4,3,"FFFFFF"},
+		{55,59,3,3,"FFFFFF"},
+		{80,56,4,3,"FFFFFF"},
+		{84,59,3,3,"FFFFFF"},
+	}),
 }
 
 local default_theme = {
@@ -340,111 +296,6 @@ local function set_size(object, width, height)
 	object.Size = UDim2.fromOffset(round_px(width), round_px(height))
 end
 
-local font_options = {
-	Gotham = Enum.Font.Gotham,
-	GothamMedium = Enum.Font.GothamMedium,
-	GothamSemibold = Enum.Font.GothamSemibold,
-	GothamBold = Enum.Font.GothamBold,
-	SourceSans = Enum.Font.SourceSans,
-	SourceSansSemibold = Enum.Font.SourceSansSemibold,
-	SourceSansBold = Enum.Font.SourceSansBold,
-	Roboto = Enum.Font.Roboto,
-	RobotoMono = Enum.Font.RobotoMono,
-	Ubuntu = Enum.Font.Ubuntu,
-	Nunito = Enum.Font.Nunito,
-	Code = Enum.Font.Code,
-	FredokaOne = Enum.Font.FredokaOne,
-	Oswald = Enum.Font.Oswald,
-	Merriweather = Enum.Font.Merriweather,
-	Jura = Enum.Font.Jura,
-	Michroma = Enum.Font.Michroma,
-	SciFi = Enum.Font.SciFi,
-	IndieFlower = Enum.Font.IndieFlower,
-	PermanentMarker = Enum.Font.PermanentMarker,
-	Creepster = Enum.Font.Creepster,
-}
-local font_list = {
-	"GothamMedium", "GothamSemibold", "GothamBold", "Gotham",
-	"SourceSansSemibold", "SourceSansBold", "SourceSans",
-	"Roboto", "RobotoMono", "Ubuntu", "Nunito", "Code",
-	"FredokaOne", "Oswald", "Merriweather", "Jura", "Michroma",
-	"SciFi", "IndieFlower", "PermanentMarker", "Creepster",
-}
-local ui_font = Enum.Font.GothamMedium
-local hud_font = Enum.Font.GothamMedium
-
-local theme_presets = {
-	Default = {
-		panel = "16161A", header = "111115", edge = "2A2A32",
-		row = "1C1C22", row_edge = "272730", row_on = "261E24",
-		on_edge = "E899AE", accent = "F2A6B8", accent_alt = "B8A4F8",
-		text = "F2F2F7", muted = "9898A6", dark = "0F0F13",
-		off = "34343E", knob = "FFFFFF", shadow = "000000",
-	},
-	Catppuccin = {
-		panel = "1E1E2E", header = "181825", edge = "313244",
-		row = "24273A", row_edge = "363A4F", row_on = "3B2B3E",
-		on_edge = "F5C2E7", accent = "CBA6F7", accent_alt = "F5C2E7",
-		text = "CDD6F4", muted = "A6ADC8", dark = "11111B",
-		off = "45475A", knob = "F5E0DC", shadow = "0A0A12",
-	},
-	Nord = {
-		panel = "2E3440", header = "242933", edge = "434C5E",
-		row = "343B48", row_edge = "4C566A", row_on = "35434E",
-		on_edge = "88C0D0", accent = "88C0D0", accent_alt = "81A1C1",
-		text = "ECEFF4", muted = "D8DEE9", dark = "1E222A",
-		off = "4C566A", knob = "ECEFF4", shadow = "14181F",
-	},
-	Dracula = {
-		panel = "282A36", header = "21222C", edge = "44475A",
-		row = "303341", row_edge = "44475A", row_on = "3F2C4A",
-		on_edge = "FF79C6", accent = "BD93F9", accent_alt = "FF79C6",
-		text = "F8F8F2", muted = "B6B9D0", dark = "191A21",
-		off = "44475A", knob = "F8F8F2", shadow = "0E0F14",
-	},
-	TokyoNight = {
-		panel = "1A1B26", header = "13141C", edge = "2F334D",
-		row = "202230", row_edge = "343A55", row_on = "282F4D",
-		on_edge = "7AA2F7", accent = "7AA2F7", accent_alt = "BB9AF7",
-		text = "C0CAF5", muted = "9AA5CE", dark = "101118",
-		off = "3B4261", knob = "FFFFFF", shadow = "08090E",
-	},
-	RosePine = {
-		panel = "191724", header = "12101A", edge = "2E2A3D",
-		row = "1F1D2E", row_edge = "353147", row_on = "3A2433",
-		on_edge = "EBBCBA", accent = "EB6F92", accent_alt = "C4A7E7",
-		text = "E0DEF4", muted = "908CAA", dark = "0E0C14",
-		off = "403D52", knob = "F2E9E1", shadow = "08070B",
-	},
-	Christmas = {
-		panel = "141D18", header = "0F1612", edge = "283B30",
-		row = "1A261F", row_edge = "2E4438", row_on = "331B1E",
-		on_edge = "E05A66", accent = "D9434F", accent_alt = "5BD986",
-		text = "F5F7F5", muted = "A8B8AD", dark = "0B100D",
-		off = "2D4236", knob = "FFFFFF", shadow = "060A08",
-	},
-	Halloween = {
-		panel = "17131E", header = "110D16", edge = "332842",
-		row = "1F1928", row_edge = "3B2F4D", row_on = "332018",
-		on_edge = "FF9B42", accent = "FF8C2A", accent_alt = "9A5CFF",
-		text = "F5EFFA", muted = "B3A4C2", dark = "0D0A12",
-		off = "3A2E4D", knob = "FFF3E6", shadow = "06040A",
-	},
-	Ocean = {
-		panel = "121C24", header = "0D141B", edge = "223645",
-		row = "172530", row_edge = "284154", row_on = "163547",
-		on_edge = "5CE1E6", accent = "38BDF8", accent_alt = "5CE1E6",
-		text = "E8F5FA", muted = "8FB2C4", dark = "0A1015",
-		off = "294052", knob = "FFFFFF", shadow = "05080B",
-	},
-	Sakura = {
-		panel = "1D151B", header = "150F14", edge = "382633",
-		row = "251B22", row_edge = "402B3A", row_on = "3E2232",
-		on_edge = "FFA8C9", accent = "FF8CB8", accent_alt = "FFD1E3",
-		text = "FFF5F9", muted = "C9A5B5", dark = "110B0F",
-		off = "452E3E", knob = "FFFFFF", shadow = "090608",
-	},
-}
 
 local function text_size_px(cap)
 	return math.max(round_px(cap * 1.15), 10)
@@ -2315,6 +2166,9 @@ function ui_library:_dismiss_notification(notification)
 	table.insert(self.threads, cleanup_thread)
 end
 
+-- Supports both:
+--   ui:notify("enable"|"disable"|"warning"|"info", tag, message, detail, duration)
+--   ui:notify(title, description, duration)  (legacy fallback)
 function ui_library:notify(arg1, arg2, arg3, arg4, arg5)
 	if self.destroyed or self.hud_enabled == false then return end
 	local styles = {
@@ -2857,7 +2711,7 @@ function ui_library:_build_builtin_settings()
 	hud_mod:create_dropdown({
 		id = "_builtin_watermark_theme",
 		name = "Logo Theme",
-		items = {"Normal", "Christmas", "Halloween", "Neon", "Sakura", "Golden", "Arctic", "Void"},
+		items = {"Normal", "Christmas", "Halloween", "Crown", "Halo", "Devil", "Headphones", "Sunglasses"},
 		default = "Normal",
 		fire_initial = true,
 		callback = function(val)
@@ -2985,6 +2839,8 @@ function ui_library:_build_builtin_settings()
 		end,
 	})
 	uninject_mod.stored.enabled = false
+
+	-- Create default centered TargetHUD targeting LocalPlayer automatically
 	local default_hud = self:create_target_hud({visible = true})
 	self.target_hud = default_hud
 	default_hud:set_target(players.LocalPlayer)

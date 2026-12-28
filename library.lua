@@ -5,6 +5,7 @@ local http_service = game:GetService("HttpService")
 local workspace_service = game:GetService("Workspace")
 local gui_service = game:GetService("GuiService")
 local text_service = game:GetService("TextService")
+local lighting_service = game:GetService("Lighting")
 
 local ui_library = {}
 ui_library.__index = ui_library
@@ -540,6 +541,8 @@ local function detect_file_io()
 		writefile = find_function("writefile"),
 		isfile = find_function("isfile"),
 		readfile = find_function("readfile"),
+		listfiles = find_function("listfiles"),
+		delfile = find_function("delfile"),
 	}
 end
 
@@ -593,7 +596,7 @@ function ui_library.new(options)
 	self.watermark_visible = true
 	self.watermark_theme = "Normal"
 	self.array_visible = true
-	self.array_align = "Right"
+	self.array_align = "Left"
 	self.array_color_mode = "Default"
 	self.array_case = "Default"
 	self.array_sort = "Longest"
@@ -622,8 +625,12 @@ function ui_library.new(options)
 	self.design_height = design_height
 	self.pixel_scale = pixel_scale
 	self.config_folder = options.config_folder or "catgirl"
-	self.config_name = options.config_name or (tostring(game.PlaceId) .. ".lua")
-	self.config_path = self.config_folder .. "/" .. self.config_name
+	self.game_folder = self.config_folder .. "/" .. tostring(game.PlaceId)
+	self.config_name = options.config_name or "Default"
+	self.config_path = self.game_folder .. "/" .. self.config_name .. ".json"
+	self.auto_save_enabled = true
+	self.blur_enabled = true
+	self.blur_strength = tonumber(options.blur_strength) or 10
 	self.config_io = type(options.config_io) == "table" and options.config_io or detect_file_io()
 	self.auto_save_interval = tonumber(options.auto_save_interval) or 15
 	self.save_delay = tonumber(options.save_delay) or 0.75
@@ -664,6 +671,13 @@ function ui_library.new(options)
 	clickgui.Parent = root
 	clickgui.Visible = false
 	self.clickgui = clickgui
+
+	local blur = Instance.new("BlurEffect")
+	blur.Name = "CatgirlUIBlur"
+	blur.Size = (self.blur_enabled and self.clickgui_visible) and self.blur_strength or 0
+	blur.Enabled = self.blur_enabled and self.clickgui_visible
+	blur.Parent = lighting_service
+	self.blur_effect = blur
 
 	local ui_scale = Instance.new("UIScale")
 	ui_scale.Parent = root
@@ -780,7 +794,7 @@ function ui_library:_load_config()
 end
 
 function ui_library:_queue_save()
-	if self.destroyed or not self.config_io or type(self.config_io.writefile) ~= "function" then return end
+	if self.destroyed or not self.auto_save_enabled or not self.config_io or type(self.config_io.writefile) ~= "function" then return end
 	if self.save_scheduled then
 		pcall(task.cancel, self.save_scheduled)
 		self.save_scheduled = nil
@@ -797,12 +811,16 @@ function ui_library:save_config()
 	if type(io.writefile) ~= "function" then return false end
 
 	if type(io.makefolder) == "function" then
-		local exists = false
-		if type(io.isfolder) == "function" then
-			local success, result = pcall(io.isfolder, self.config_folder)
-			exists = success and result == true
+		local function ensure_dir(dir)
+			local exists = false
+			if type(io.isfolder) == "function" then
+				local ok, res = pcall(io.isfolder, dir)
+				exists = ok and res == true
+			end
+			if not exists then pcall(io.makefolder, dir) end
 		end
-		if not exists then pcall(io.makefolder, self.config_folder) end
+		ensure_dir(self.config_folder)
+		ensure_dir(self.game_folder)
 	end
 
 	local encode_success, encoded = pcall(function()
@@ -828,7 +846,9 @@ function ui_library:_start_auto_save()
 		self.save_thread = task.delay(self.auto_save_interval, function()
 			self.save_thread = nil
 			if self.destroyed then return end
-			self:save_config()
+			if self.auto_save_enabled then
+				self:save_named_config("Default", true)
+			end
 			schedule()
 		end)
 	end
@@ -1060,11 +1080,13 @@ end
 function ui_library:_bind_input()
 	connect(self, user_input_service.InputBegan, function(input)
 		if self.destroyed then return end
-		if self.toggle_key and input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode.Name == self.toggle_key then
-			if not user_input_service:GetFocusedTextBox() then
+		if not self.binding and not user_input_service:GetFocusedTextBox() then
+			local pressed = key_name(input)
+			local gui_key = (self.clickgui_mod and self.clickgui_mod.keybind) or normalize_keybind(self.toggle_key) or "RSH"
+			if pressed and pressed == gui_key then
 				self:set_visible(not self.clickgui_visible)
+				return
 			end
-			return
 		end
 		if user_input_service:GetFocusedTextBox() then return end
 
@@ -1082,7 +1104,7 @@ function ui_library:_bind_input()
 			module:_redraw_key()
 		elseif key then
 			for _, module in ipairs(self.module_order) do
-				if module.keybind == key then
+				if module ~= self.clickgui_mod and module.keybind == key then
 					module:toggle()
 				end
 			end
@@ -1207,6 +1229,11 @@ function ui_library:set_visible(visible)
 	if self.clickgui then
 		self.clickgui.Visible = is_visible
 	end
+	if self.blur_effect then
+		local show_blur = is_visible and (self.blur_enabled ~= false)
+		self.blur_effect.Enabled = show_blur
+		self.blur_effect.Size = show_blur and (self.blur_strength or 10) or 0
+	end
 	if self.clickgui_mod and self.clickgui_mod.enabled ~= is_visible then
 		self._syncing_clickgui = true
 		self.clickgui_mod:set_enabled(is_visible, true)
@@ -1242,8 +1269,8 @@ function ui_library:create_section(title, options)
 	end
 	local column = (index - 1) % 4
 	local row = math.floor((index - 1) / 4)
-	local x = tonumber(options.x) or (148 + column * 256)
-	local y = tonumber(options.y) or (168 - column * 20 + row * 140)
+	local x = tonumber(options.x) or (142 + column * 254)
+	local y = tonumber(options.y) or (96 + ((column % 2 == 1) and 16 or 0) + row * 180)
 	local width = math.max(tonumber(options.width) or 242, 220)
 
 	local panel = setmetatable({
@@ -2547,13 +2574,14 @@ function ui_library:_build_builtin_settings()
 	local client_sec = self:create_section("Client", {
 		id = "_builtin_client",
 		x = design_width - 256,
-		y = 72,
+		y = 82,
 	})
 
 	local clickgui_mod = client_sec:create_toggle({
 		id = "_builtin_clickgui",
 		name = "ClickGUI",
 		builtin = true,
+		keybind = normalize_keybind(self.toggle_key) or "RSH",
 		enabled = self.clickgui_visible ~= false,
 		callback = function(on)
 			if self._syncing_clickgui then return end
@@ -2561,6 +2589,21 @@ function ui_library:_build_builtin_settings()
 		end,
 	})
 	self.clickgui_mod = clickgui_mod
+
+	clickgui_mod:create_mini_toggle({
+		id = "_builtin_ui_blur",
+		name = "UI Blur",
+		default = true,
+		fire_initial = true,
+		callback = function(on)
+			self.blur_enabled = on
+			if self.blur_effect then
+				local show_blur = on and self.clickgui_visible
+				self.blur_effect.Enabled = show_blur
+				self.blur_effect.Size = show_blur and (self.blur_strength or 10) or 0
+			end
+		end,
+	})
 
 	clickgui_mod:create_dropdown({
 		id = "_builtin_gui_font",
@@ -2730,17 +2773,6 @@ function ui_library:_build_builtin_settings()
 		end,
 	})
 	hud_mod:create_dropdown({
-		id = "_builtin_array_align",
-		name = "Array Align",
-		items = {"Right", "Center", "Left"},
-		default = self.array_align,
-		fire_initial = true,
-		callback = function(val)
-			self.array_align = val
-			self:_refresh_array_list()
-		end,
-	})
-	hud_mod:create_dropdown({
 		id = "_builtin_array_color",
 		name = "Array Color",
 		items = {"Default", "Static"},
@@ -2828,9 +2860,196 @@ function ui_library:_build_builtin_settings()
 		end,
 	})
 
-	local uninject_mod = client_sec:create_toggle({
-		id = "_builtin_uninject",
-		name = "Uninject",
+	local manager_mod = client_sec:create_toggle({
+		id = "_builtin_manager",
+		name = "Manager",
+		builtin = true,
+		enabled = false,
+		callback = function() end,
+	})
+
+	local function clean_cfg_name(raw)
+		local s = tostring(raw or ""):gsub("[\\/:*?"<>|]", ""):gsub("^%s+", ""):gsub("%s+$", "")
+		if s == "" then return nil end
+		return s
+	end
+
+	function self:list_configs()
+		local io = self.config_io or {}
+		local names = {}
+		if type(io.listfiles) == "function" and type(io.isfolder) == "function" then
+			local ok_dir, exists = pcall(io.isfolder, self.game_folder)
+			if ok_dir and exists then
+				local ok_list, files = pcall(io.listfiles, self.game_folder)
+				if ok_list and type(files) == "table" then
+					for _, file_path in ipairs(files) do
+						local base = tostring(file_path):match("([^/\\]+)%.json$")
+						if base then table.insert(names, base) end
+					end
+				end
+			end
+		end
+		table.sort(names)
+		return names
+	end
+
+	function self:save_named_config(name, quiet)
+		name = clean_cfg_name(name) or "Default"
+		local old_name, old_path = self.config_name, self.config_path
+		self.config_name = name
+		self.config_path = self.game_folder .. "/" .. name .. ".json"
+		local ok = self:save_config()
+		self.config_name, self.config_path = old_name, old_path
+		if ok and not quiet then
+			self:notify("info", "Config", "Saved " .. name, "Place " .. tostring(game.PlaceId), 2.2)
+		end
+		return ok
+	end
+
+	function self:load_named_config(name)
+		name = clean_cfg_name(name)
+		if not name then return false end
+		local io = self.config_io or {}
+		if type(io.readfile) ~= "function" or type(io.isfile) ~= "function" then return false end
+		local target_path = self.game_folder .. "/" .. name .. ".json"
+		local ok_ex, exists = pcall(io.isfile, target_path)
+		if not ok_ex or not exists then
+			self:notify("warning", "Config", "Missing " .. name, "Config not found", 2.2)
+			return false
+		end
+		local ok_r, raw = pcall(io.readfile, target_path)
+		if not ok_r or type(raw) ~= "string" or raw == "" then return false end
+		local ok_d, decoded = pcall(function() return http_service:JSONDecode(raw) end)
+		if not ok_d or type(decoded) ~= "table" or type(decoded.modules) ~= "table" then
+			self:notify("warning", "Config", "Invalid " .. name, "Could not decode JSON", 2.2)
+			return false
+		end
+		self.config = decoded
+		for module_id, mod_data in pairs(decoded.modules) do
+			local mod = self.modules[module_id]
+			if mod and type(mod_data) == "table" and not mod.builtin then
+				if mod_data.keybind ~= nil then mod:set_keybind(mod_data.keybind) end
+				if mod_data.enabled ~= nil then mod:set_enabled(mod_data.enabled == true, true) end
+				if type(mod_data.controls) == "table" then
+					for _, ctrl in ipairs(mod.controls) do
+						if mod_data.controls[ctrl.id] ~= nil then
+							ctrl:set(mod_data.controls[ctrl.id], false)
+						end
+					end
+				end
+			end
+		end
+		self:_refresh_array_list()
+		self:notify("info", "Config", "Loaded " .. name, "Settings applied", 2.2)
+		return true
+	end
+
+	function self:delete_named_config(name)
+		name = clean_cfg_name(name)
+		if not name then return false end
+		local io = self.config_io or {}
+		if type(io.delfile) ~= "function" then return false end
+		local target_path = self.game_folder .. "/" .. name .. ".json"
+		local ok = pcall(io.delfile, target_path)
+		if ok then
+			self:notify("warning", "Config", "Deleted " .. name, "Removed from folder", 2.2)
+		end
+		return ok
+	end
+
+	local initial_list = self:list_configs()
+	if #initial_list == 0 then initial_list = {"None"} end
+	local selected_cfg = initial_list[1]
+	local cfg_name_input = ""
+	local cfg_dropdown
+
+	local function refresh_cfg_dropdown()
+		local list = self:list_configs()
+		if #list == 0 then list = {"None"} end
+		if cfg_dropdown then
+			cfg_dropdown.items = list
+			if not table.find(list, cfg_dropdown.value) then
+				cfg_dropdown.value = list[1]
+				selected_cfg = list[1]
+			end
+			if cfg_dropdown._update_dropdown then
+				cfg_dropdown:_update_dropdown()
+			end
+		end
+	end
+
+	cfg_dropdown = manager_mod:create_dropdown({
+		id = "_builtin_cfg_list",
+		name = "Configs",
+		items = initial_list,
+		default = selected_cfg,
+		fire_initial = false,
+		callback = function(val) selected_cfg = val end,
+	})
+	manager_mod:create_textbox({
+		id = "_builtin_cfg_name",
+		name = "Name",
+		placeholder = "Config name...",
+		default = "",
+		fire_initial = false,
+		callback = function(val) cfg_name_input = tostring(val or "") end,
+	})
+	local load_btn
+	load_btn = manager_mod:create_mini_toggle({
+		id = "_builtin_cfg_load",
+		name = "Load",
+		default = false,
+		fire_initial = false,
+		callback = function(on)
+			if not on then return end
+			if selected_cfg and selected_cfg ~= "None" then
+				self:load_named_config(selected_cfg)
+			end
+			task.delay(0.12, function() if not self.destroyed then load_btn:set(false, true) end end)
+		end,
+	})
+	local update_btn
+	update_btn = manager_mod:create_mini_toggle({
+		id = "_builtin_cfg_update",
+		name = "Update",
+		default = false,
+		fire_initial = false,
+		callback = function(on)
+			if not on then return end
+			local target = clean_cfg_name(cfg_name_input) or (selected_cfg ~= "None" and selected_cfg or "Default")
+			self:save_named_config(target, false)
+			refresh_cfg_dropdown()
+			task.delay(0.12, function() if not self.destroyed then update_btn:set(false, true) end end)
+		end,
+	})
+	local delete_btn
+	delete_btn = manager_mod:create_mini_toggle({
+		id = "_builtin_cfg_delete",
+		name = "Delete",
+		default = false,
+		fire_initial = false,
+		callback = function(on)
+			if not on then return end
+			if selected_cfg and selected_cfg ~= "None" then
+				self:delete_named_config(selected_cfg)
+				refresh_cfg_dropdown()
+			end
+			task.delay(0.12, function() if not self.destroyed then delete_btn:set(false, true) end end)
+		end,
+	})
+	manager_mod:create_mini_toggle({
+		id = "_builtin_cfg_autosave",
+		name = "Auto Save",
+		default = true,
+		fire_initial = true,
+		callback = function(on)
+			self.auto_save_enabled = on
+		end,
+	})
+
+	local detach_mod = client_sec:create_toggle({
+		id = "_builtin_detach",
+		name = "Detach",
 		builtin = true,
 		auto_disable = true,
 		enabled = false,
@@ -2838,7 +3057,7 @@ function ui_library:_build_builtin_settings()
 			if on then self:destroy() end
 		end,
 	})
-	uninject_mod.stored.enabled = false
+	detach_mod.stored.enabled = false
 
 	-- Create default centered TargetHUD targeting LocalPlayer automatically
 	local default_hud = self:create_target_hud({visible = true})
@@ -2879,6 +3098,9 @@ function ui_library:destroy()
 	end
 	table.clear(self.connections)
 	table.clear(self.moving)
+	if self.blur_effect and self.blur_effect.Parent then
+		self.blur_effect:Destroy()
+	end
 	if self.gui and self.gui.Parent then
 		self.gui:Destroy()
 	end

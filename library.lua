@@ -2869,7 +2869,7 @@ function ui_library:_build_builtin_settings()
 	})
 
 	local function clean_cfg_name(raw)
-		local s = tostring(raw or ""):gsub("[\\/:*?"<>|]", ""):gsub("^%s+", ""):gsub("%s+$", "")
+		local s = tostring(raw or ""):gsub("[\\/:*?\"<>|]", ""):gsub("^%s+", ""):gsub("%s+$", "")
 		if s == "" then return nil end
 		return s
 	end
@@ -3108,3 +3108,4 @@ end
 
 
 return ui_library
+-- miaw!!!~

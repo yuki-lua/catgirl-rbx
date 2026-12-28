@@ -1256,6 +1256,14 @@ utility.wrapper("visuals/chams", function()
 		end,
 	})
 
+	chams:create_mini_toggle({
+		name = "Anti Bot",
+		default = true,
+		callback = function(value)
+			chams_anti_bot = value
+		end,
+	})
+
 	chams:create_color_picker({
 		name = "Fill Color",
 		default = "B8A4F8",
@@ -1453,6 +1461,14 @@ utility.wrapper("visuals/esp", function()
 		default = false,
 		callback = function(value)
 			show_tracers = value
+		end,
+	})
+
+	esp:create_mini_toggle({
+		name = "Anti Bot",
+		default = true,
+		callback = function(value)
+			esp_anti_bot = value
 		end,
 	})
 

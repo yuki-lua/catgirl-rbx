@@ -287,6 +287,9 @@ utility.wrapper("combat/aura", function()
 
 	local target_hud = ui:create_target_hud({ visible = false })
 	local last_hud_target = nil
+	local auto_block = false
+	local anim_swinging = false
+	local anim_progress = 0
 
 	local viz_mode = "None"
 	local viz_folder = nil
@@ -556,6 +559,10 @@ utility.wrapper("combat/aura", function()
 					local look_vector = CFrame.lookAt(self_position, target_position).LookVector
 					local attack_position = self_position + look_vector * math.max((target_position - self_position).Magnitude - 14.399, 0)
 					last_attack = server_now
+					if auto_block then
+						anim_swinging = true
+						anim_progress = 0
+					end
 					attack_remote:SendToServer({
 						weapon = tool,
 						chargedAttack = { chargeRatio = 0 },
@@ -589,6 +596,114 @@ utility.wrapper("combat/aura", function()
 			silent = value
 		end,
 	})
+
+	local anim_mode = "Slash"
+	local anim_joint = nil
+	local anim_orig_c0 = nil
+	local anim_dropdown = nil
+
+	local anim_styles = {
+		Slash = function(p)
+			local s = math.sin(p * math.pi)
+			return CFrame.new(-0.35 * s, -0.25 * s, -0.2 * s)
+				* CFrame.Angles(math.rad(-35 * s), math.rad(28 * s), math.rad(-42 * s))
+		end,
+		Fan = function(p)
+			local s = math.sin(p * math.pi)
+			local c = math.sin(p * math.pi * 2)
+			return CFrame.new(-0.2 * s, 0.1 * c, -0.15 * s)
+				* CFrame.Angles(math.rad(-20 * s), math.rad(-35 * c), math.rad(18 * s))
+		end,
+		Tilt = function(p)
+			local s = math.sin(p * math.pi)
+			return CFrame.new(-0.15 * s, -0.35 * s, -0.25 * s)
+				* CFrame.Angles(math.rad(-50 * s), math.rad(12 * s), math.rad(-65 * s))
+		end,
+		Spin = function(p)
+			local s = math.sin(p * math.pi)
+			return CFrame.new(0, -0.12 * s, -0.18 * s)
+				* CFrame.Angles(math.rad(-360 * p), math.rad(15 * s), math.rad(-12 * s))
+		end,
+	}
+
+	local function get_anim_joint()
+		if anim_joint and anim_joint.Parent then return anim_joint end
+		local cam = workspace.CurrentCamera
+		if not cam then return nil end
+		local vm = cam:FindFirstChild("Viewmodel")
+		if not vm then
+			for _, child in ipairs(cam:GetChildren()) do
+				if child:IsA("Model") and child.Name:lower():find("viewmodel") then
+					vm = child
+					break
+				end
+			end
+		end
+		if not vm then return nil end
+		local right = vm:FindFirstChild("RightHand") or vm:FindFirstChild("Right Arm")
+		local joint = right and (right:FindFirstChildOfClass("Motor6D") or right:FindFirstChildOfClass("Weld"))
+		if not joint then
+			local hrp = vm:FindFirstChild("HumanoidRootPart")
+			joint = hrp and (hrp:FindFirstChildOfClass("Motor6D") or hrp:FindFirstChildOfClass("Weld"))
+		end
+		if joint then
+			anim_joint = joint
+			anim_orig_c0 = joint.C0
+		end
+		return joint
+	end
+
+	local function restore_anim_joint()
+		if anim_joint and anim_joint.Parent and anim_orig_c0 then
+			anim_joint.C0 = anim_orig_c0
+		end
+		anim_joint = nil
+		anim_orig_c0 = nil
+		anim_swinging = false
+		anim_progress = 0
+	end
+
+	aura:create_mini_toggle({
+		name = "Auto Block",
+		default = false,
+		callback = function(value)
+			auto_block = value
+			if anim_dropdown then
+				anim_dropdown:set_visible(value)
+			end
+			if not value then
+				utility.Misc.Events.Remove("RenderStepped", "AuraAutoBlock")
+				restore_anim_joint()
+				return
+			end
+			utility.Misc.Events.Add("RenderStepped", "AuraAutoBlock", nil, function(dt)
+				if not anim_swinging then return end
+				local joint = get_anim_joint()
+				if not joint or not anim_orig_c0 then return end
+				anim_progress += dt * 3.5
+				if anim_progress >= 1 then
+					anim_swinging = false
+					anim_progress = 0
+					joint.C0 = anim_orig_c0
+					return
+				end
+				local fn = anim_styles[anim_mode]
+				if fn then
+					joint.C0 = anim_orig_c0 * fn(anim_progress)
+				end
+			end)
+		end,
+	})
+
+	anim_dropdown = aura:create_dropdown({
+		name = "Animations",
+		items = { "Slash", "Fan", "Tilt", "Spin" },
+		default = "Slash",
+		callback = function(value)
+			anim_mode = value
+		end,
+	})
+	anim_dropdown:set_visible(false)
 
 	aura:create_mini_toggle({
 		name = "Hitreg Check",
@@ -1031,6 +1146,7 @@ utility.wrapper("world/scaffold", function()
 	local expand = 1
 	local tower = true
 	local downwards = true
+	local block_mode = "Manual"
 	local nextPlace = 0
 	local placeCtrl, engine, store
 
@@ -1081,9 +1197,11 @@ utility.wrapper("world/scaffold", function()
 				local move = Vector3.new(hum.MoveDirection.X, 0, hum.MoveDirection.Z)
 				move = move.Magnitude > 0.01 and move.Unit or Vector3.zero
 
-				if tower and user_input_service:IsKeyDown(Enum.KeyCode.Space) then
+				local towering = tower and user_input_service:IsKeyDown(Enum.KeyCode.Space)
+				if towering then
 					local v = hrp.AssemblyLinearVelocity
 					hrp.AssemblyLinearVelocity = Vector3.new(v.X, 38, v.Z)
+					move = Vector3.zero
 				end
 
 				local drop = hrp.Size.Y / 2 + hum.HipHeight + 1.5
@@ -1116,6 +1234,13 @@ utility.wrapper("world/scaffold", function()
 				end
 			end)
 		end,
+	})
+
+	scaffold:create_dropdown({
+		name = "Mode",
+		items = { "Manual", "Switch", "Silent" },
+		default = "Manual",
+		callback = function(v) block_mode = v end,
 	})
 
 	scaffold:create_mini_toggle({
@@ -1258,137 +1383,5 @@ utility.wrapper("world/breaker", function()
 		callback = function(value)
 			break_delay = value / 100
 		end,
-	})
-end)
-
-utility.wrapper("visuals/animations", function()
-	local mode = "Slash"
-	local speed = 1.4
-	local intensity = 1.0
-	local progress = 0
-	local swinging = false
-	local orig_c0 = nil
-	local cached_joint = nil
-
-	local function get_joint()
-		if cached_joint and cached_joint.Parent then
-			return cached_joint
-		end
-		local vm = workspace.CurrentCamera and workspace.CurrentCamera:FindFirstChild("Viewmodel")
-		if not vm then
-			for _, child in ipairs(workspace.CurrentCamera:GetChildren()) do
-				if child:IsA("Model") and child.Name:lower():find("viewmodel") then
-					vm = child
-					break
-				end
-			end
-		end
-		if not vm then return nil end
-		local right = vm:FindFirstChild("RightHand") or vm:FindFirstChild("Right Arm")
-		local joint = right and (right:FindFirstChildOfClass("Motor6D") or right:FindFirstChildOfClass("Weld"))
-		if not joint then
-			local hrp = vm:FindFirstChild("HumanoidRootPart")
-			joint = hrp and (hrp:FindFirstChildOfClass("Motor6D") or hrp:FindFirstChildOfClass("Weld"))
-		end
-		if joint then
-			cached_joint = joint
-			orig_c0 = joint.C0
-		end
-		return joint
-	end
-
-	local function restore_joint()
-		if cached_joint and cached_joint.Parent and orig_c0 then
-			cached_joint.C0 = orig_c0
-		end
-		cached_joint = nil
-		orig_c0 = nil
-	end
-
-	local styles = {
-		Slash = function(p, amp)
-			local s = math.sin(p * math.pi)
-			return CFrame.new(-0.35 * s * amp, -0.25 * s * amp, -0.2 * s * amp)
-				* CFrame.Angles(math.rad(-35 * s * amp), math.rad(28 * s * amp), math.rad(-42 * s * amp))
-		end,
-		Fan = function(p, amp)
-			local s = math.sin(p * math.pi)
-			local c = math.sin(p * math.pi * 2)
-			return CFrame.new(-0.2 * s * amp, 0.1 * c * amp, -0.15 * s * amp)
-				* CFrame.Angles(math.rad(-20 * s * amp), math.rad(-35 * c * amp), math.rad(18 * s * amp))
-		end,
-		Tilt = function(p, amp)
-			local s = math.sin(p * math.pi)
-			return CFrame.new(-0.15 * s * amp, -0.35 * s * amp, -0.25 * s * amp)
-				* CFrame.Angles(math.rad(-50 * s * amp), math.rad(12 * s * amp), math.rad(-65 * s * amp))
-		end,
-		Spin = function(p, amp)
-			local s = math.sin(p * math.pi)
-			return CFrame.new(0, -0.12 * s * amp, -0.18 * s * amp)
-				* CFrame.Angles(math.rad(-360 * p * amp), math.rad(15 * s * amp), math.rad(-12 * s * amp))
-		end,
-	}
-
-	local animations = sections.Visuals:create_toggle({
-		name = "Animations",
-		callback = function(enabled)
-			if not enabled then
-				utility.Misc.Events.Remove("RenderStepped", "Animations")
-				progress = 0
-				swinging = false
-				restore_joint()
-				return
-			end
-			utility.Misc.Events.Add("RenderStepped", "Animations", nil, function(dt)
-				local joint = get_joint()
-				if not joint or not orig_c0 then return end
-				if user_input_service:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) and not bedwars.GetUI() then
-					if not swinging then
-						swinging = true
-						progress = 0
-					end
-				end
-				if swinging then
-					progress += dt * speed * 2.5
-					if progress >= 1 then
-						progress = 0
-						swinging = false
-						joint.C0 = orig_c0
-						return
-					end
-					local fn = styles[mode]
-					if fn then
-						joint.C0 = orig_c0 * fn(progress, intensity)
-					end
-				end
-			end)
-		end,
-	})
-
-	animations:create_dropdown({
-		name = "Mode",
-		items = { "Slash", "Fan", "Tilt", "Spin" },
-		default = "Slash",
-		callback = function(v) mode = v end,
-	})
-
-	animations:create_slider({
-		name = "Speed",
-		min = 0.5,
-		max = 3,
-		default = 1.4,
-		step = 0.1,
-		format = "%.1f",
-		callback = function(v) speed = v end,
-	})
-
-	animations:create_slider({
-		name = "Intensity",
-		min = 0.3,
-		max = 2,
-		default = 1,
-		step = 0.1,
-		format = "%.1f",
-		callback = function(v) intensity = v end,
 	})
 end)

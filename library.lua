@@ -591,7 +591,7 @@ function ui_library.new(options)
 	self.hud_font_name = "GothamMedium"
 	self.theme_name = "Default"
 	self.scale_mode = "Auto"
-	self.custom_scale = 0.88
+	self.custom_scale = 1
 	self.hud_enabled = true
 	self.watermark_visible = true
 	self.watermark_theme = "Normal"
@@ -720,8 +720,8 @@ function ui_library.new(options)
 		local camera = workspace_service.CurrentCamera
 		if not camera then return end
 		local viewport = camera.ViewportSize
-		local auto_factor = 0.88
-		local factor = (self.scale_mode == "Custom") and math.clamp(tonumber(self.custom_scale) or 0.88, 0.5, 1.4) or auto_factor
+		local auto_factor = 1
+		local factor = (self.scale_mode == "Custom") and math.clamp(tonumber(self.custom_scale) or 1, 0.5, 1.4) or auto_factor
 		ui_scale.Scale = (math.min(viewport.X / design_width, viewport.Y / design_height) / pixel_scale) * factor
 		self.logo_base_x = safe_left_x()
 		self.logo_base_y = safe_top_y()
@@ -1078,9 +1078,10 @@ function ui_library:_refresh_array_list()
 end
 
 function ui_library:_bind_input()
-	connect(self, user_input_service.InputBegan, function(input)
+	connect(self, user_input_service.InputBegan, function(input, game_processed)
 		if self.destroyed then return end
-		if not self.binding and not user_input_service:GetFocusedTextBox() then
+		if not self.binding and (game_processed or user_input_service:GetFocusedTextBox()) then return end
+		if not self.binding then
 			local pressed = key_name(input)
 			local gui_key = (self.clickgui_mod and self.clickgui_mod.keybind) or normalize_keybind(self.toggle_key) or "RSH"
 			if pressed and pressed == gui_key then
@@ -1088,7 +1089,6 @@ function ui_library:_bind_input()
 				return
 			end
 		end
-		if user_input_service:GetFocusedTextBox() then return end
 
 		local key = key_name(input)
 		if self.binding then
@@ -1267,10 +1267,11 @@ function ui_library:create_section(title, options)
 	for _, existing in ipairs(self.panels) do
 		if existing.id ~= "_builtin_client" then index += 1 end
 	end
+	local wave_y = {128, 200, 118, 198, 128}
 	local column = (index - 1) % 4
 	local row = math.floor((index - 1) / 4)
-	local x = tonumber(options.x) or (142 + column * 254)
-	local y = tonumber(options.y) or (96 + ((column % 2 == 1) and 16 or 0) + row * 180)
+	local x = tonumber(options.x) or (43 + column * 254)
+	local y = tonumber(options.y) or ((wave_y[column + 1] or 128) + row * 180)
 	local width = math.max(tonumber(options.width) or 242, 220)
 
 	local panel = setmetatable({
@@ -2311,8 +2312,8 @@ end
 function ui_library:create_target_hud(options)
 	options = options or {}
 	local width, height = 246, 68
-	local start_x = tonumber(options.x) or math.floor((design_width - width) * 0.5)
-	local start_y = tonumber(options.y) or math.floor((design_height - height) * 0.5)
+	local start_x = tonumber(options.x) or 18
+	local start_y = tonumber(options.y) or (design_height - height - 22)
 
 	local hud = {
 		ui = self,
@@ -2413,6 +2414,10 @@ function ui_library:create_target_hud(options)
 			hud.hp_conn:Disconnect()
 			hud.hp_conn = nil
 		end
+		if hud.max_hp_conn then
+			hud.max_hp_conn:Disconnect()
+			hud.max_hp_conn = nil
+		end
 		if hud.char_conn then
 			hud.char_conn:Disconnect()
 			hud.char_conn = nil
@@ -2454,27 +2459,52 @@ function ui_library:create_target_hud(options)
 		self:set_visible(true)
 		local display = (self.ui.target_name_mode == "Full") and player.Name or ((player.DisplayName and #player.DisplayName > 0) and player.DisplayName or player.Name)
 
+		local function attach_humanoid(char, humanoid)
+			if not humanoid or hud.target ~= player or player.Character ~= char or self.ui.destroyed then return end
+			if hud.hp_conn then
+				hud.hp_conn:Disconnect()
+				hud.hp_conn = nil
+			end
+			if hud.max_hp_conn then
+				hud.max_hp_conn:Disconnect()
+				hud.max_hp_conn = nil
+			end
+			local function sync_hp()
+				if hud.target ~= player or player.Character ~= char or self.ui.destroyed then return end
+				hud:set_data(display, humanoid.Health, humanoid.MaxHealth)
+			end
+			sync_hp()
+			hud.hp_conn = humanoid.HealthChanged:Connect(sync_hp)
+			hud.max_hp_conn = humanoid:GetPropertyChangedSignal("MaxHealth"):Connect(sync_hp)
+			table.insert(self.ui.connections, {connection = hud.hp_conn})
+			table.insert(self.ui.connections, {connection = hud.max_hp_conn})
+		end
+
 		local function bind_character(char)
 			if hud.hp_conn then
 				hud.hp_conn:Disconnect()
 				hud.hp_conn = nil
+			end
+			if hud.max_hp_conn then
+				hud.max_hp_conn:Disconnect()
+				hud.max_hp_conn = nil
 			end
 			if not char then
 				hud:set_data(display, 0, 100)
 				return
 			end
 			local humanoid = char:FindFirstChildOfClass("Humanoid")
-			if not humanoid then
+			if humanoid then
+				attach_humanoid(char, humanoid)
+			else
 				hud:set_data(display, 0, 100)
-				return
+				task.spawn(function()
+					local found = char:WaitForChild("Humanoid", 5)
+					if found and found:IsA("Humanoid") then
+						attach_humanoid(char, found)
+					end
+				end)
 			end
-			local function sync_hp()
-				if hud.target ~= player or self.ui.destroyed then return end
-				hud:set_data(display, humanoid.Health, humanoid.MaxHealth)
-			end
-			sync_hp()
-			hud.hp_conn = humanoid.HealthChanged:Connect(sync_hp)
-			table.insert(self.ui.connections, {connection = hud.hp_conn})
 		end
 
 		bind_character(player.Character)
@@ -2592,8 +2622,8 @@ end
 function ui_library:_build_builtin_settings()
 	local client_sec = self:create_section("Client", {
 		id = "_builtin_client",
-		x = design_width - 256,
-		y = 82,
+		x = 1059,
+		y = 128,
 	})
 
 	local clickgui_mod = client_sec:create_toggle({
@@ -2883,6 +2913,7 @@ function ui_library:_build_builtin_settings()
 		id = "_builtin_manager",
 		name = "Manager",
 		builtin = true,
+		auto_disable = true,
 		enabled = false,
 		callback = function() end,
 	})

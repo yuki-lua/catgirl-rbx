@@ -1970,17 +1970,36 @@ function control_methods:_build_dropdown(frame, owner)
 	end
 	update_label()
 
-	for index, item in ipairs(self.items) do
-		local row = make_box(ui, self.dropdown_list, 0, (index - 1) * 19, box_w, 19, ui.theme.dark, 1)
-		draw_text(ui, row, fit_text(tostring(item), 11, box_w - 12), 6, 3, 11, ui.theme.text)
-		local item_button = make_button(ui, row, 0, 0, box_w, 19)
-		self.dropdown_marks[index] = row
-		connect(ui, item_button.Activated, function()
-			self:set(tostring(item))
-			self.open = false
-			self:_update_dropdown()
-			self.module:_reflow_drawer()
-		end, owner)
+	local function rebuild_items()
+		for _, old_row in ipairs(self.dropdown_marks) do
+			if old_row and old_row.Parent then old_row:Destroy() end
+		end
+		self.dropdown_marks = {}
+		for index, item in ipairs(self.items) do
+			local row = make_box(ui, self.dropdown_list, 0, (index - 1) * 19, box_w, 19, ui.theme.dark, 1)
+			draw_text(ui, row, fit_text(tostring(item), 11, box_w - 12), 6, 3, 11, ui.theme.text)
+			local item_button = make_button(ui, row, 0, 0, box_w, 19)
+			self.dropdown_marks[index] = row
+			connect(ui, item_button.Activated, function()
+				self:set(tostring(item))
+				self.open = false
+				self:_update_dropdown()
+				self.module:_reflow_drawer()
+			end, owner)
+		end
+	end
+	rebuild_items()
+
+	self._set_items = function(this, new_items, selected_value)
+		this.items = new_items or {}
+		if selected_value ~= nil then
+			this.value = selected_value
+		elseif not table.find(this.items, this.value) then
+			this.value = this.items[1]
+		end
+		rebuild_items()
+		if this._update_dropdown then this:_update_dropdown() end
+		if this.module and this.module._reflow_drawer then this.module:_reflow_drawer() end
 	end
 
 	local unfold = make_motion(ui, self.open and 1 or 0, function(value)
@@ -2877,6 +2896,7 @@ function ui_library:_build_builtin_settings()
 	function self:list_configs()
 		local io = self.config_io or {}
 		local names = {}
+		local has_default = false
 		if type(io.listfiles) == "function" and type(io.isfolder) == "function" then
 			local ok_dir, exists = pcall(io.isfolder, self.game_folder)
 			if ok_dir and exists then
@@ -2884,26 +2904,43 @@ function ui_library:_build_builtin_settings()
 				if ok_list and type(files) == "table" then
 					for _, file_path in ipairs(files) do
 						local base = tostring(file_path):match("([^/\\]+)%.json$")
-						if base then table.insert(names, base) end
+						if base then
+							if base == "Default" then
+								has_default = true
+							else
+								table.insert(names, base)
+							end
+						end
 					end
 				end
 			end
 		end
 		table.sort(names)
+		if has_default or #names == 0 then
+			table.insert(names, 1, "Default")
+		end
 		return names
 	end
 
 	function self:save_named_config(name, quiet)
 		name = clean_cfg_name(name) or "Default"
+		local io = self.config_io or {}
+		local target_path = self.game_folder .. "/" .. name .. ".json"
+		local existed = false
+		if type(io.isfile) == "function" then
+			local ok_ex, res = pcall(io.isfile, target_path)
+			existed = ok_ex and res == true
+		end
 		local old_name, old_path = self.config_name, self.config_path
 		self.config_name = name
-		self.config_path = self.game_folder .. "/" .. name .. ".json"
+		self.config_path = target_path
 		local ok = self:save_config()
 		self.config_name, self.config_path = old_name, old_path
 		if ok and not quiet then
-			self:notify("info", "Config", "Saved " .. name, "Place " .. tostring(game.PlaceId), 2.2)
+			local verb = existed and "Updated " or "Created "
+			self:notify("info", "Config", verb .. name, "Place " .. tostring(game.PlaceId), 2.2)
 		end
-		return ok
+		return ok, existed
 	end
 
 	function self:load_named_config(name)
@@ -2947,6 +2984,10 @@ function ui_library:_build_builtin_settings()
 	function self:delete_named_config(name)
 		name = clean_cfg_name(name)
 		if not name then return false end
+		if name == "Default" then
+			self:notify("warning", "Config", "Protected", "Default is managed by Auto Save", 2.2)
+			return false
+		end
 		local io = self.config_io or {}
 		if type(io.delfile) ~= "function" then return false end
 		local target_path = self.game_folder .. "/" .. name .. ".json"
@@ -2957,27 +2998,46 @@ function ui_library:_build_builtin_settings()
 		return ok
 	end
 
-	local initial_list = self:list_configs()
-	if #initial_list == 0 then initial_list = {"None"} end
-	local selected_cfg = initial_list[1]
-	local cfg_name_input = ""
-	local cfg_dropdown
-
-	local function refresh_cfg_dropdown()
-		local list = self:list_configs()
-		if #list == 0 then list = {"None"} end
-		if cfg_dropdown then
-			cfg_dropdown.items = list
-			if not table.find(list, cfg_dropdown.value) then
-				cfg_dropdown.value = list[1]
-				selected_cfg = list[1]
-			end
-			if cfg_dropdown._update_dropdown then
-				cfg_dropdown:_update_dropdown()
-			end
+	-- Automatically create Default config on load if it does not exist yet
+	do
+		local io = self.config_io or {}
+		local default_path = self.game_folder .. "/Default.json"
+		local has_default_file = false
+		if type(io.isfile) == "function" then
+			local ok_ex, res = pcall(io.isfile, default_path)
+			has_default_file = ok_ex and res == true
+		end
+		if not has_default_file then
+			self:save_named_config("Default", true)
 		end
 	end
 
+	local initial_list = self:list_configs()
+	local selected_cfg = initial_list[1] or "Default"
+	local cfg_name_input = ""
+	local cfg_dropdown
+
+	local function refresh_cfg_dropdown(prefer_name)
+		local list = self:list_configs()
+		local pick = (prefer_name and table.find(list, prefer_name)) and prefer_name or (table.find(list, selected_cfg) and selected_cfg or list[1] or "Default")
+		selected_cfg = pick
+		if cfg_dropdown and cfg_dropdown._set_items then
+			cfg_dropdown:_set_items(list, pick)
+		elseif cfg_dropdown then
+			cfg_dropdown.items = list
+			cfg_dropdown.value = pick
+			if cfg_dropdown._update_dropdown then cfg_dropdown:_update_dropdown() end
+		end
+	end
+
+	manager_mod:create_textbox({
+		id = "_builtin_cfg_name",
+		name = "Name",
+		placeholder = "Config name...",
+		default = "",
+		fire_initial = false,
+		callback = function(val) cfg_name_input = tostring(val or "") end,
+	})
 	cfg_dropdown = manager_mod:create_dropdown({
 		id = "_builtin_cfg_list",
 		name = "Configs",
@@ -2986,13 +3046,19 @@ function ui_library:_build_builtin_settings()
 		fire_initial = false,
 		callback = function(val) selected_cfg = val end,
 	})
-	manager_mod:create_textbox({
-		id = "_builtin_cfg_name",
-		name = "Name",
-		placeholder = "Config name...",
-		default = "",
+	local create_btn
+	create_btn = manager_mod:create_mini_toggle({
+		id = "_builtin_cfg_create",
+		name = "Create",
+		default = false,
 		fire_initial = false,
-		callback = function(val) cfg_name_input = tostring(val or "") end,
+		callback = function(on)
+			if not on then return end
+			local target = clean_cfg_name(cfg_name_input) or selected_cfg or "Default"
+			self:save_named_config(target, false)
+			refresh_cfg_dropdown(target)
+			task.delay(0.12, function() if not self.destroyed then create_btn:set(false, true) end end)
+		end,
 	})
 	local load_btn
 	load_btn = manager_mod:create_mini_toggle({
@@ -3002,24 +3068,10 @@ function ui_library:_build_builtin_settings()
 		fire_initial = false,
 		callback = function(on)
 			if not on then return end
-			if selected_cfg and selected_cfg ~= "None" then
+			if selected_cfg then
 				self:load_named_config(selected_cfg)
 			end
 			task.delay(0.12, function() if not self.destroyed then load_btn:set(false, true) end end)
-		end,
-	})
-	local update_btn
-	update_btn = manager_mod:create_mini_toggle({
-		id = "_builtin_cfg_update",
-		name = "Update",
-		default = false,
-		fire_initial = false,
-		callback = function(on)
-			if not on then return end
-			local target = clean_cfg_name(cfg_name_input) or (selected_cfg ~= "None" and selected_cfg or "Default")
-			self:save_named_config(target, false)
-			refresh_cfg_dropdown()
-			task.delay(0.12, function() if not self.destroyed then update_btn:set(false, true) end end)
 		end,
 	})
 	local delete_btn
@@ -3030,7 +3082,7 @@ function ui_library:_build_builtin_settings()
 		fire_initial = false,
 		callback = function(on)
 			if not on then return end
-			if selected_cfg and selected_cfg ~= "None" then
+			if selected_cfg then
 				self:delete_named_config(selected_cfg)
 				refresh_cfg_dropdown()
 			end
@@ -3108,4 +3160,3 @@ end
 
 
 return ui_library
--- miaw!!!~

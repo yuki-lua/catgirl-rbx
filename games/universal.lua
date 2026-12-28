@@ -378,6 +378,9 @@ utility.wrapper("entity/flight", function()
 	local speed_mode = "Velocity"
 	local horizontal_speed = 60
 	local vertical_speed = 40
+	local old_gravity = workspace.Gravity
+	local old_y = nil
+	local new_y = 0
 
 	local function get_vertical(humanoid)
 		if user_input_service:GetFocusedTextBox() then return 0 end
@@ -403,21 +406,29 @@ utility.wrapper("entity/flight", function()
 	}
 
 	local vertical = {
-		CFrame = function(character, humanoid, root, value, dt)
-			if value == 0 then return end
-			local dy = value * vertical_speed * dt
-			if value < 0 then
-				local ray = workspace:Raycast(root.Position, Vector3.new(0, dy - 1, 0), utility.Entity.Get.Raycast(character, true))
-				if ray then
-					local limit = ray.Position.Y + utility.Entity.Get.HipHeight(humanoid, root) - root.Position.Y
-					if limit > dy then
-						dy = math.min(limit, 0)
-					end
-				end
+		CFrame = function(_, _, root, value)
+			if workspace.Gravity ~= 0 then
+				old_gravity = workspace.Gravity
+				workspace.Gravity = 0
 			end
-			root.CFrame = root.CFrame + Vector3.new(0, dy, 0)
+			if not old_y then
+				old_y = root.Position.Y
+				new_y = 0
+			end
+			if value > 0 then
+				new_y += 0.8
+			elseif value < 0 then
+				new_y -= 0.8
+			end
+			local pos = root.Position
+			root.CFrame = CFrame.new(pos.X, old_y + new_y, pos.Z) * root.CFrame.Rotation
 		end,
 		Velocity = function(_, _, root, value)
+			if old_y then
+				old_y = nil
+				new_y = 0
+				workspace.Gravity = old_gravity
+			end
 			local velocity = root.AssemblyLinearVelocity
 			root.AssemblyLinearVelocity = Vector3.new(velocity.X, value * vertical_speed, velocity.Z)
 		end,
@@ -435,22 +446,38 @@ utility.wrapper("entity/flight", function()
 			flight_active = enabled
 			if not enabled then
 				utility.Misc.Events.Remove("Stepped", "Flight")
+				if old_y then
+					old_y = nil
+					new_y = 0
+					workspace.Gravity = old_gravity
+				end
 				return
 			end
+			local _, _, root = utility.Entity.Get.Character()
+			if root then
+				old_y = root.Position.Y
+				new_y = 0
+			end
+			old_gravity = workspace.Gravity
 			utility.Misc.Events.Add("Stepped", "Flight", nil, function(_, dt)
-				local character, humanoid, root = utility.Entity.Get.Character()
+				local character, humanoid, r = utility.Entity.Get.Character()
 				if not character then return end
-				apply_flight(character, humanoid, root, dt)
+				apply_flight(character, humanoid, r, dt)
 			end)
 		end,
 	})
 
 	flight:create_dropdown({
-		name = "Mode",
+		name = "Float Mode",
 		items = { "CFrame", "Velocity" },
 		default = "CFrame",
 		callback = function(value)
 			flight_mode = value
+			if value ~= "CFrame" and old_y then
+				old_y = nil
+				new_y = 0
+				workspace.Gravity = old_gravity
+			end
 		end,
 	})
 
@@ -525,6 +552,17 @@ utility.wrapper("entity/long_jump", function()
 				root.CFrame = root.CFrame + direction * long_jump_speed * 0.15
 			end
 		end,
+		["CFrame 3"] = function(root, direction, state, dt)
+			state.step_timer = state.step_timer + dt
+			if state.step_timer < 0.1 then return end
+			state.step_timer = 0
+			if state.steps < long_jump_steps then
+				state.steps = state.steps + 1
+				root.CFrame = root.CFrame + direction * long_jump_speed * 0.15
+			elseif glide_enabled then
+				root.CFrame = root.CFrame + direction * long_jump_speed * 0.15
+			end
+		end,
 	}
 
 	local long_jump
@@ -565,7 +603,7 @@ utility.wrapper("entity/long_jump", function()
 
 	long_jump:create_dropdown({
 		name = "Mode",
-		items = { "Velocity", "CFrame", "CFrame 2" },
+		items = { "Velocity", "CFrame", "CFrame 2", "CFrame 3" },
 		default = "Velocity",
 		fire_initial = false,
 		callback = function(value)
@@ -1560,15 +1598,23 @@ utility.wrapper("world/anti_void", function()
 		end
 		if not visual_part or not visual_part.Parent then
 			visual_part = Instance.new("Part")
-			visual_part.Name = "CatgirlAntiVoid"
 			visual_part.Size = Vector3.new(2048, 0.5, 2048)
 			visual_part.Anchored = true
 			visual_part.CanCollide = false
 			visual_part.CanQuery = false
 			visual_part.CanTouch = false
 			visual_part.CastShadow = false
-			visual_part.Material = Enum.Material.SmoothPlastic
-			visual_part.Color = Color3.fromHex("F2A6B8")
+			visual_part.Material = Enum.Material.ForceField
+			local accent = Color3.fromHex("F2A6B8")
+			if ui.theme and ui.theme.accent then
+				if typeof(ui.theme.accent) == "Color3" then
+					accent = ui.theme.accent
+				elseif type(ui.theme.accent) == "string" then
+					local ok, c = pcall(Color3.fromHex, ui.theme.accent)
+					if ok then accent = c end
+				end
+			end
+			visual_part.Color = accent
 			visual_part.Transparency = 0.65
 			visual_part.Parent = workspace
 		end

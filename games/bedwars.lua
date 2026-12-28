@@ -53,8 +53,12 @@ utility.wrapper("combat/aim_assist", function()
 					aim_target = utility.Entity.Get.Distance(aim_distance, target_mode, anti_bot, team_check, true, fov)
 				end
 				local entity = aim_target
-				if entity and entity.Parent and utility.Entity.IsAlive(entity) then
-					if tool_check and not utility.Entity.Inventory.Character.Get() then return end
+				if entity and entity ~= player.Character and entity.Parent and utility.Entity.IsAlive(entity) then
+					if tool_check then
+						local sword = bedwars.GetController("SwordController")
+						local hand_item = sword and sword:getHandItem()
+						if not (hand_item and hand_item.tool) then return end
+					end
 					local primary = entity.PrimaryPart
 					if primary then
 						local final_pos = primary.Position + (primary.AssemblyLinearVelocity * prediction)
@@ -285,7 +289,6 @@ utility.wrapper("combat/aura", function()
 	local last_hud_target = nil
 
 	local viz_mode = "None"
-	local viz_hp_tint = false
 	local viz_folder = nil
 	local viz_built_mode = nil
 	local viz_base_color = Color3.fromRGB(242, 166, 184)
@@ -312,7 +315,7 @@ utility.wrapper("combat/aura", function()
 		viz_built_mode = nil
 	end
 
-	local function get_viz_color(entity)
+	local function get_viz_color()
 		local accent = viz_base_color
 		if ui.theme and ui.theme.accent then
 			if typeof(ui.theme.accent) == "Color3" then
@@ -322,11 +325,7 @@ utility.wrapper("combat/aura", function()
 				if ok then accent = c end
 			end
 		end
-		if not viz_hp_tint then return accent end
-		local hum = entity:FindFirstChildOfClass("Humanoid")
-		if not hum or hum.MaxHealth <= 0 then return accent end
-		local pct = math.clamp(hum.Health / hum.MaxHealth, 0, 1)
-		return Color3.fromRGB(math.floor(255 * (1 - pct)), math.floor(255 * pct), 60)
+		return accent
 	end
 
 	local function ensure_viz()
@@ -608,14 +607,6 @@ utility.wrapper("combat/aura", function()
 			if value == "None" then
 				destroy_viz()
 			end
-		end,
-	})
-
-	aura:create_mini_toggle({
-		name = "Health Tint",
-		default = false,
-		callback = function(value)
-			viz_hp_tint = value
 		end,
 	})
 
@@ -1162,14 +1153,27 @@ end)
 utility.wrapper("world/breaker", function()
 	local range = 20
 	local break_delay = 0.25
-	local break_bed = true
-	local break_all = false
-	local self_break = false
 	local ignore_shield = false
 	local next_break = 0
+	local next_scan = 0
+	local beds = {}
 	local block_engine = nil
 	local damage_remote = nil
 	local store = nil
+
+	local function scan_beds()
+		table.clear(beds)
+		for _, block in ipairs(store:getAllBlocks()) do
+			if block and block.Parent then
+				local n = block.Name
+				if n == "bed" or n == "og_bed" or n == "inflatable_bed" then
+					if block:GetAttribute("PlacedByUserId") ~= local_player.UserId then
+						beds[#beds + 1] = block
+					end
+				end
+			end
+		end
+	end
 
 	local breaker = sections.World:create_toggle({
 		name = "Breaker",
@@ -1177,6 +1181,8 @@ utility.wrapper("world/breaker", function()
 			if not enabled then
 				utility.Misc.Events.Remove("Heartbeat", "Breaker")
 				next_break = 0
+				next_scan = 0
+				table.clear(beds)
 				return
 			end
 			utility.Misc.Events.Add("Heartbeat", "Breaker", nil, function()
@@ -1196,24 +1202,21 @@ utility.wrapper("world/breaker", function()
 					end
 				end
 				if not block_engine or not store or not damage_remote then return end
+				if now >= next_scan then
+					next_scan = now + 0.5
+					scan_beds()
+				end
 				local server_now = workspace:GetServerTimeNow()
 				local best_block, best_cell, best_distance = nil, nil, range
-				for _, block in ipairs(store:getAllBlocks()) do
+				for _, block in ipairs(beds) do
 					if block and block.Parent then
-						local is_bed = block.Name == "bed" or block.Name == "og_bed" or block.Name == "inflatable_bed"
-						if (is_bed and break_bed) or break_all then
-							local block_position = block.Position
-							local distance = utility.Entity.GetMagnitude(block_position, root.Position)
-							if distance <= best_distance then
-								local skip = not self_break and block:GetAttribute("PlacedByUserId") == local_player.UserId
-								if not skip and not ignore_shield and (block:GetAttribute("BedShieldEndTime") or 0) > server_now then
-									skip = true
-								end
-								if not skip then
-									local cell = block_engine:getBlockPosition(block_position)
-									if block_engine:isBlockBreakable({ blockPosition = cell }, local_player) then
-										best_block, best_cell, best_distance = block, cell, distance
-									end
+						local distance = utility.Entity.GetMagnitude(block.Position, root.Position)
+						if distance <= best_distance then
+							local shielded = not ignore_shield and (block:GetAttribute("BedShieldEndTime") or 0) > server_now
+							if not shielded then
+								local cell = block_engine:getBlockPosition(block.Position)
+								if block_engine:isBlockBreakable({ blockPosition = cell }, local_player) then
+									best_block, best_cell, best_distance = block, cell, distance
 								end
 							end
 						end
@@ -1235,30 +1238,6 @@ utility.wrapper("world/breaker", function()
 					promise:catch(function() end)
 				end
 			end)
-		end,
-	})
-
-	breaker:create_mini_toggle({
-		name = "Break Bed",
-		default = true,
-		callback = function(value)
-			break_bed = value
-		end,
-	})
-
-	breaker:create_mini_toggle({
-		name = "Break All",
-		default = false,
-		callback = function(value)
-			break_all = value
-		end,
-	})
-
-	breaker:create_mini_toggle({
-		name = "Self Break",
-		default = false,
-		callback = function(value)
-			self_break = value
 		end,
 	})
 

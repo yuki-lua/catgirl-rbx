@@ -2213,9 +2213,6 @@ function ui_library:_dismiss_notification(notification)
 	table.insert(self.threads, cleanup_thread)
 end
 
--- Supports both:
---   ui:notify("enable"|"disable"|"warning"|"info", tag, message, detail, duration)
---   ui:notify(title, description, duration)  (legacy fallback)
 function ui_library:notify(arg1, arg2, arg3, arg4, arg5)
 	if self.destroyed or self.hud_enabled == false then return end
 	local styles = {
@@ -3029,7 +3026,6 @@ function ui_library:_build_builtin_settings()
 		return ok
 	end
 
-	-- Automatically create Default config on load if it does not exist yet
 	do
 		local io = self.config_io or {}
 		local default_path = self.game_folder .. "/Default.json"
@@ -3141,12 +3137,179 @@ function ui_library:_build_builtin_settings()
 		end,
 	})
 	detach_mod.stored.enabled = false
-
-	-- Create default centered TargetHUD targeting LocalPlayer automatically
 	local default_hud = self:create_target_hud({visible = true})
 	self.target_hud = default_hud
 	default_hud:set_target(players.LocalPlayer)
 	self:_apply_hud_visibility()
+end
+
+function ui_library:_find_module(target)
+	if not target then return nil end
+	if type(target) == "table" and target.id and self.modules[target.id] == target then
+		return target
+	end
+	if type(target) ~= "string" then return nil end
+	if self.modules[target] then
+		return self.modules[target]
+	end
+	local needle = string.lower(target)
+	for _, module in ipairs(self.module_order) do
+		if string.lower(tostring(module.name or "")) == needle or string.lower(tostring(module.id or "")) == needle then
+			return module
+		end
+	end
+	return nil
+end
+
+function ui_library:remove(target, silent)
+	if self.destroyed then return false end
+	local module = self:_find_module(target)
+	if not module or module.builtin then return false end
+
+	if module.enabled then
+		module:set_enabled(false, true)
+	end
+	if module.auto_disable_thread then
+		pcall(task.cancel, module.auto_disable_thread)
+		module.auto_disable_thread = nil
+	end
+	if self.binding == module then
+		self.binding = nil
+	end
+
+	local dead_owners = {[module] = true}
+	for _, ctrl in ipairs(module.controls or {}) do
+		dead_owners[ctrl] = true
+	end
+	for i = #self.connections, 1, -1 do
+		local entry = self.connections[i]
+		if entry and entry.owner and dead_owners[entry.owner] then
+			if entry.connection and entry.connection.Connected then
+				entry.connection:Disconnect()
+			end
+			table.remove(self.connections, i)
+		end
+	end
+
+	local array_item = self.array_items[module.id]
+	if array_item then
+		if array_item.frame and array_item.frame.Parent then
+			array_item.frame:Destroy()
+		end
+		self.array_items[module.id] = nil
+	end
+
+	if module.drawer and module.drawer.Parent then
+		module.drawer:Destroy()
+		module.drawer = nil
+	end
+	if module.row and module.row.Parent then
+		module.row:Destroy()
+		module.row = nil
+	end
+
+	self.modules[module.id] = nil
+	for i = #self.module_order, 1, -1 do
+		if self.module_order[i] == module then
+			table.remove(self.module_order, i)
+			break
+		end
+	end
+
+	local sec = module.section
+	if sec and type(sec.modules) == "table" then
+		for i = #sec.modules, 1, -1 do
+			if sec.modules[i] == module then
+				table.remove(sec.modules, i)
+				break
+			end
+		end
+		if not silent and sec.layout then
+			sec:layout()
+		end
+	end
+
+	if not silent then
+		self:_refresh_array_list()
+	end
+	return true
+end
+
+function ui_library:clean(kind, target)
+	if self.destroyed then return 0 end
+	if target == nil then
+		target = kind
+		kind = "module"
+	end
+	kind = string.lower(tostring(kind or "module"))
+	local removed = 0
+
+	if kind == "section" or kind == "sections" or kind == "tab" or kind == "tabs" or kind == "category" then
+		if type(target) == "table" and not target.modules then
+			for _, item in ipairs(target) do
+				removed += self:clean_section(item)
+			end
+		else
+			removed = self:clean_section(target)
+		end
+		return removed
+	end
+
+	if type(target) == "table" and not target.id then
+		local touched = {}
+		for _, name in ipairs(target) do
+			local mod = self:_find_module(name)
+			if mod and not mod.builtin then
+				if mod.section then touched[mod.section] = true end
+				if self:remove(mod, true) then
+					removed += 1
+				end
+			end
+		end
+		for sec in pairs(touched) do
+			if sec.layout then sec:layout() end
+		end
+		if removed > 0 then
+			self:_refresh_array_list()
+		end
+	else
+		if self:remove(target, false) then
+			removed = 1
+		end
+	end
+	return removed
+end
+
+function ui_library:clean_section(section_or_title)
+	if self.destroyed or not section_or_title then return 0 end
+	local target_sec = nil
+	if type(section_or_title) == "table" and section_or_title.modules then
+		target_sec = section_or_title
+	elseif type(section_or_title) == "string" then
+		local needle = string.lower(section_or_title)
+		for _, panel in ipairs(self.panels or {}) do
+			if panel.id ~= "_builtin_client" and (string.lower(tostring(panel.title or "")) == needle or string.lower(tostring(panel.id or "")) == needle) then
+				target_sec = panel
+				break
+			end
+		end
+	end
+	if not target_sec then return 0 end
+	local to_remove = {}
+	for _, mod in ipairs(target_sec.modules or {}) do
+		if not mod.builtin then
+			table.insert(to_remove, mod)
+		end
+	end
+	local removed = 0
+	for _, mod in ipairs(to_remove) do
+		if self:remove(mod, true) then
+			removed += 1
+		end
+	end
+	if target_sec.layout then target_sec:layout() end
+	if removed > 0 then self:_refresh_array_list() end
+	return removed
 end
 
 function ui_library:destroy()

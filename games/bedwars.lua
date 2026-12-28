@@ -289,6 +289,14 @@ utility.wrapper("combat/aura", function()
 	local viz_folder = nil
 	local viz_built_mode = nil
 	local viz_base_color = Color3.fromRGB(242, 166, 184)
+	if ui.theme and ui.theme.accent then
+		if typeof(ui.theme.accent) == "Color3" then
+			viz_base_color = ui.theme.accent
+		elseif type(ui.theme.accent) == "string" then
+			local ok, c = pcall(Color3.fromHex, ui.theme.accent)
+			if ok then viz_base_color = c end
+		end
+	end
 	local viz_ghosts = {}
 	local viz_ring = {}
 	local viz_square = nil
@@ -305,9 +313,18 @@ utility.wrapper("combat/aura", function()
 	end
 
 	local function get_viz_color(entity)
-		if not viz_hp_tint then return viz_base_color end
+		local accent = viz_base_color
+		if ui.theme and ui.theme.accent then
+			if typeof(ui.theme.accent) == "Color3" then
+				accent = ui.theme.accent
+			elseif type(ui.theme.accent) == "string" then
+				local ok, c = pcall(Color3.fromHex, ui.theme.accent)
+				if ok then accent = c end
+			end
+		end
+		if not viz_hp_tint then return accent end
 		local hum = entity:FindFirstChildOfClass("Humanoid")
-		if not hum or hum.MaxHealth <= 0 then return viz_base_color end
+		if not hum or hum.MaxHealth <= 0 then return accent end
 		local pct = math.clamp(hum.Health / hum.MaxHealth, 0, 1)
 		return Color3.fromRGB(math.floor(255 * (1 - pct)), math.floor(255 * pct), 60)
 	end
@@ -485,7 +502,7 @@ utility.wrapper("combat/aura", function()
 					return
 				end
 				local entity = utility.Entity.Get.Distance(range, target_mode, anti_bot, team_check, true, direction)
-				if not entity or not entity.Parent or not utility.Entity.IsAlive(entity) then
+				if not entity or entity == character or not entity.Parent or not utility.Entity.IsAlive(entity) then
 					clear_hud()
 					return
 				end

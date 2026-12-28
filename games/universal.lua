@@ -437,7 +437,7 @@ utility.wrapper("entity/flight", function()
 				utility.Misc.Events.Remove("Stepped", "Flight")
 				return
 			end
-			utility.Misc.Events.Add("Stepped", "Flight", nil, function(dt)
+			utility.Misc.Events.Add("Stepped", "Flight", nil, function(_, dt)
 				local character, humanoid, root = utility.Entity.Get.Character()
 				if not character then return end
 				apply_flight(character, humanoid, root, dt)
@@ -547,7 +547,7 @@ utility.wrapper("entity/long_jump", function()
 			end
 			local state = { started = os.clock(), launched = false, steps = 0, step_timer = 0 }
 			local method = methods[long_jump_mode]
-			utility.Misc.Events.Add("Stepped", "LongJump", nil, function(dt)
+			utility.Misc.Events.Add("Stepped", "LongJump", nil, function(_, dt)
 				local current_character, current_humanoid, current_root = utility.Entity.Get.Character()
 				if not current_character or current_humanoid ~= humanoid then
 					long_jump:set_enabled(false)
@@ -851,7 +851,7 @@ utility.wrapper("entity/speed", function()
 				utility.Misc.Events.Remove("Stepped", "Speed")
 				return
 			end
-			utility.Misc.Events.Add("Stepped", "Speed", nil, function(dt)
+			utility.Misc.Events.Add("Stepped", "Speed", nil, function(_, dt)
 				if flight_active then return end
 				local character, humanoid, root = utility.Entity.Get.Character()
 				if not character then return end

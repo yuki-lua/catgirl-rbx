@@ -504,7 +504,7 @@ utility.wrapper("combat/aura", function()
 					return
 				end
 				local entity = utility.Entity.Get.Distance(range, target_mode, anti_bot, team_check, true, direction)
-				if not entity or entity == character or not entity.Parent or not utility.Entity.IsAlive(entity) or (anti_bot and not players:GetPlayerFromCharacter(entity)) then
+				if not entity or entity == character or not entity.Parent or not utility.Entity.IsAlive(entity) or (ui.is_bot and ui.is_bot(entity)) then
 					clear_hud()
 					return
 				end
@@ -562,6 +562,12 @@ utility.wrapper("combat/aura", function()
 					if auto_block then
 						anim_swinging = true
 						anim_progress = 0
+						local meta = sword and sword.getHandItem and sword:getHandItem()
+						if sword and sword.playSwordEffect and meta then
+							pcall(function() sword:playSwordEffect(meta, false) end)
+						elseif sword and sword.swingSwordAtMouse then
+							pcall(function() sword:swingSwordAtMouse() end)
+						end
 					end
 					attack_remote:SendToServer({
 						weapon = tool,
@@ -621,6 +627,29 @@ utility.wrapper("combat/aura", function()
 		Spin = {
 			{ CFrame = CFrame.new(0, -0.12, -0.18) * CFrame.Angles(math.rad(-180), math.rad(15), math.rad(-12)), Time = 0.09 },
 			{ CFrame = CFrame.new(0, -0.12, -0.18) * CFrame.Angles(math.rad(-360), math.rad(0), math.rad(0)), Time = 0.09 },
+		},
+		Exhibition = {
+			{ CFrame = CFrame.new(-0.4, -0.2, -0.2) * CFrame.Angles(math.rad(-55), math.rad(35), math.rad(-25)), Time = 0.07 },
+			{ CFrame = CFrame.new(-0.2, -0.3, -0.1) * CFrame.Angles(math.rad(-25), math.rad(-10), math.rad(-50)), Time = 0.08 },
+		},
+		Smooth = {
+			{ CFrame = CFrame.new(-0.25, -0.18, -0.12) * CFrame.Angles(math.rad(-28), math.rad(18), math.rad(-28)), Time = 0.1 },
+			{ CFrame = CFrame.new(0.05, -0.05, -0.02) * CFrame.Angles(math.rad(-5), math.rad(-8), math.rad(5)), Time = 0.1 },
+		},
+		Stab = {
+			{ CFrame = CFrame.new(0, -0.08, 0.25) * CFrame.Angles(math.rad(-10), math.rad(0), math.rad(-8)), Time = 0.06 },
+			{ CFrame = CFrame.new(0, -0.05, -0.65) * CFrame.Angles(math.rad(-20), math.rad(0), math.rad(-5)), Time = 0.08 },
+		},
+		Old = {
+			{ CFrame = CFrame.new(-0.5, -0.15, -0.1) * CFrame.Angles(math.rad(-65), math.rad(10), math.rad(-55)), Time = 0.08 },
+			{ CFrame = CFrame.new(-0.15, -0.35, -0.15) * CFrame.Angles(math.rad(-30), math.rad(-20), math.rad(-25)), Time = 0.09 },
+		},
+		Swang = {
+			{ CFrame = CFrame.new(-0.3, -0.22, -0.18) * CFrame.Angles(math.rad(-40), math.rad(40), math.rad(-35)), Time = 0.08 },
+			{ CFrame = CFrame.new(0.2, -0.28, -0.15) * CFrame.Angles(math.rad(-18), math.rad(-42), math.rad(25)), Time = 0.08 },
+		},
+		Random = {
+			{ CFrame = CFrame.Angles(math.rad(120), math.rad(45), math.rad(210)), Time = 0.1 },
 		},
 	}
 
@@ -752,7 +781,7 @@ utility.wrapper("combat/aura", function()
 
 	anim_dropdown = aura:create_dropdown({
 		name = "Animations",
-		items = { "Slash", "Fan", "Tilt", "Spin" },
+		items = { "Slash", "Fan", "Tilt", "Spin", "Exhibition", "Smooth", "Stab", "Old", "Swang", "Random" },
 		default = "Slash",
 		callback = function(value)
 			anim_mode = value
@@ -1199,7 +1228,7 @@ end)
 utility.wrapper("world/scaffold", function()
 	local delay = 0.05
 	local expand = 1
-	local block_mode = "Manual"
+	local block_mode = "Silent"
 	local nextPlace = 0
 	local placeCtrl, engine, store
 
@@ -1323,7 +1352,7 @@ utility.wrapper("world/scaffold", function()
 	scaffold:create_dropdown({
 		name = "Mode",
 		items = { "Manual", "Switch", "Silent" },
-		default = "Manual",
+		default = "Silent",
 		callback = function(v) block_mode = v end,
 	})
 

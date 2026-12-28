@@ -24,6 +24,59 @@ local sections = {
 
 local flight_active = false
 
+utility.wrapper("combat/anti_bot", function()
+	local ab_enabled = false
+	local ab_mode = "Full"
+	local bot_origin = setmetatable({}, { __mode = "k" })
+	local bot_moved = setmetatable({}, { __mode = "k" })
+
+	ui.is_bot = function(model)
+		if not model then return true end
+		if players:GetPlayerFromCharacter(model) then return false end
+		if not ab_enabled or ab_mode == "None" then return false end
+		if ab_mode == "Full" then return true end
+		-- Semi: allow bots that are alive and have ever moved
+		if bot_moved[model] then return false end
+		local root = model.PrimaryPart or model:FindFirstChild("HumanoidRootPart")
+		if not root then return true end
+		local pos = root.Position
+		if root.AssemblyLinearVelocity.Magnitude > 0.5 then
+			bot_moved[model] = true
+			return false
+		end
+		local origin = bot_origin[model]
+		if not origin then
+			bot_origin[model] = pos
+			return true
+		end
+		if (pos - origin).Magnitude > 0.35 then
+			bot_moved[model] = true
+			return false
+		end
+		return true
+	end
+
+	local anti_bot = sections.Combat:create_toggle({
+		name = "Anti Bot",
+		callback = function(enabled)
+			ab_enabled = enabled
+			if not enabled then
+				table.clear(bot_origin)
+				table.clear(bot_moved)
+			end
+		end,
+	})
+
+	anti_bot:create_dropdown({
+		name = "Mode",
+		items = { "Full", "Semi", "None" },
+		default = "Full",
+		callback = function(value)
+			ab_mode = value
+		end,
+	})
+end)
+
 utility.wrapper("combat/aim_assist", function()
 	local aim_distance = 22
 	local strength = 0.12
@@ -1232,9 +1285,9 @@ utility.wrapper("visuals/chams", function()
 			end
 		end
 
-		if not chams_anti_bot then
-			for _, model in workspace:QueryDescendants("Model:has(> Humanoid)") do
-				if model ~= local_player.Character and not players:GetPlayerFromCharacter(model) and utility.Entity.IsAlive(model) then
+		for _, model in workspace:QueryDescendants("Model:has(> Humanoid)") do
+			if model ~= local_player.Character and not players:GetPlayerFromCharacter(model) and utility.Entity.IsAlive(model) then
+				if not (ui.is_bot and ui.is_bot(model)) then
 					apply_entry(model, model)
 				end
 			end
@@ -1425,9 +1478,9 @@ utility.wrapper("visuals/esp", function()
 			end
 		end
 
-		if not esp_anti_bot then
-			for _, model in workspace:QueryDescendants("Model:has(> Humanoid)") do
-				if model ~= local_player.Character and not players:GetPlayerFromCharacter(model) and utility.Entity.IsAlive(model) then
+		for _, model in workspace:QueryDescendants("Model:has(> Humanoid)") do
+			if model ~= local_player.Character and not players:GetPlayerFromCharacter(model) and utility.Entity.IsAlive(model) then
+				if not (ui.is_bot and ui.is_bot(model)) then
 					local hum = model:FindFirstChildOfClass("Humanoid")
 					local root = model.PrimaryPart or model:FindFirstChild("HumanoidRootPart")
 					local head = model:FindFirstChild("Head")

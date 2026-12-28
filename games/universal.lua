@@ -1179,6 +1179,7 @@ end)
 utility.wrapper("visuals/chams", function()
 	local chams_style = "Outline"
 	local chams_color = Color3.fromHex("B8A4F8")
+	local chams_anti_bot = true
 	local entries = {}
 
 	local function apply_style(highlight)
@@ -1207,23 +1208,34 @@ utility.wrapper("visuals/chams", function()
 	local function update()
 		local local_player = players.LocalPlayer
 		local seen = {}
+		local function apply_entry(key, character)
+			seen[key] = true
+			local entry = entries[key]
+			if not entry or entry.character ~= character or not entry.highlight.Parent then
+				if entry then entry.highlight:Destroy() end
+				local highlight = Instance.new("Highlight")
+				highlight.Adornee = character
+				highlight.Parent = character
+				entry = { character = character, highlight = highlight }
+				entries[key] = entry
+			end
+			if entry.style ~= chams_style or entry.color ~= chams_color then
+				apply_style(entry.highlight)
+				entry.style = chams_style
+				entry.color = chams_color
+			end
+		end
+
 		for _, player in players:GetPlayers() do
 			if player ~= local_player and utility.Entity.IsAlive(player) then
-				local character = player.Character
-				seen[player] = true
-				local entry = entries[player]
-				if not entry or entry.character ~= character or not entry.highlight.Parent then
-					if entry then entry.highlight:Destroy() end
-					local highlight = Instance.new("Highlight")
-					highlight.Adornee = character
-					highlight.Parent = character
-					entry = { character = character, highlight = highlight }
-					entries[player] = entry
-				end
-				if entry.style ~= chams_style or entry.color ~= chams_color then
-					apply_style(entry.highlight)
-					entry.style = chams_style
-					entry.color = chams_color
+				apply_entry(player, player.Character)
+			end
+		end
+
+		if not chams_anti_bot then
+			for _, model in workspace:QueryDescendants("Model:has(> Humanoid)") do
+				if model ~= local_player.Character and not players:GetPlayerFromCharacter(model) and utility.Entity.IsAlive(model) then
+					apply_entry(model, model)
 				end
 			end
 		end
@@ -1278,6 +1290,7 @@ utility.wrapper("visuals/esp", function()
 	local show_names = true
 	local show_distance = false
 	local show_tracers = false
+	local esp_anti_bot = true
 	local objects = {}
 	local screen_gui = nil
 
@@ -1371,38 +1384,55 @@ utility.wrapper("visuals/esp", function()
 		local viewport = camera.ViewportSize
 		local seen = {}
 
+		local function draw_entry(key, label, humanoid, root, head)
+			local hip_height = utility.Entity.Get.HipHeight(humanoid, root)
+			local top_point, top_on = camera:WorldToViewportPoint(head.Position + Vector3.new(0, head.Size.Y * 0.5 + 0.25, 0))
+			local bottom_point, bottom_on = camera:WorldToViewportPoint(root.Position - Vector3.new(0, hip_height, 0))
+			local height = bottom_point.Y - top_point.Y
+			if top_on and bottom_on and height > 1 then
+				seen[key] = true
+				local entry = get_objects(key)
+				local width = math.max(height * 0.55, 4)
+				local center_x = (top_point.X + bottom_point.X) * 0.5
+
+				entry.box.Position = UDim2.fromOffset(center_x - width * 0.5, top_point.Y)
+				entry.box.Size = UDim2.fromOffset(width, height)
+				entry.box.BorderColor3 = esp_color
+				entry.box.Visible = show_boxes
+
+				entry.name.Text = label
+				entry.name.Position = UDim2.fromOffset(center_x - 80, top_point.Y - 18)
+				entry.name.TextColor3 = esp_color
+				entry.name.Visible = show_names
+
+				entry.distance.Text = tostring(math.floor((root.Position - camera.CFrame.Position).Magnitude)) .. " studs"
+				entry.distance.Position = UDim2.fromOffset(center_x - 50, bottom_point.Y + 2)
+				entry.distance.TextColor3 = esp_color
+				entry.distance.Visible = show_distance
+
+				set_line(entry.tracer, Vector2.new(viewport.X * 0.5, viewport.Y), Vector2.new(center_x, bottom_point.Y))
+				entry.tracer.BackgroundColor3 = esp_color
+				entry.tracer.Visible = show_tracers
+			end
+		end
+
 		for _, player in players:GetPlayers() do
 			if player ~= local_player then
 				local character, humanoid, root, head = utility.Entity.Get.Character(player)
 				if head then
-					local hip_height = utility.Entity.Get.HipHeight(humanoid, root)
-					local top_point, top_on = camera:WorldToViewportPoint(head.Position + Vector3.new(0, head.Size.Y * 0.5 + 0.25, 0))
-					local bottom_point, bottom_on = camera:WorldToViewportPoint(root.Position - Vector3.new(0, hip_height, 0))
-					local height = bottom_point.Y - top_point.Y
-					if top_on and bottom_on and height > 1 then
-						seen[player] = true
-						local entry = get_objects(player)
-						local width = math.max(height * 0.55, 4)
-						local center_x = (top_point.X + bottom_point.X) * 0.5
+					draw_entry(player, player.DisplayName ~= "" and player.DisplayName or player.Name, humanoid, root, head)
+				end
+			end
+		end
 
-						entry.box.Position = UDim2.fromOffset(center_x - width * 0.5, top_point.Y)
-						entry.box.Size = UDim2.fromOffset(width, height)
-						entry.box.BorderColor3 = esp_color
-						entry.box.Visible = show_boxes
-
-						entry.name.Text = player.DisplayName ~= "" and player.DisplayName or player.Name
-						entry.name.Position = UDim2.fromOffset(center_x - 80, top_point.Y - 18)
-						entry.name.TextColor3 = esp_color
-						entry.name.Visible = show_names
-
-						entry.distance.Text = tostring(math.floor((root.Position - camera.CFrame.Position).Magnitude)) .. " studs"
-						entry.distance.Position = UDim2.fromOffset(center_x - 50, bottom_point.Y + 2)
-						entry.distance.TextColor3 = esp_color
-						entry.distance.Visible = show_distance
-
-						set_line(entry.tracer, Vector2.new(viewport.X * 0.5, viewport.Y), Vector2.new(center_x, bottom_point.Y))
-						entry.tracer.BackgroundColor3 = esp_color
-						entry.tracer.Visible = show_tracers
+		if not esp_anti_bot then
+			for _, model in workspace:QueryDescendants("Model:has(> Humanoid)") do
+				if model ~= local_player.Character and not players:GetPlayerFromCharacter(model) and utility.Entity.IsAlive(model) then
+					local hum = model:FindFirstChildOfClass("Humanoid")
+					local root = model.PrimaryPart or model:FindFirstChild("HumanoidRootPart")
+					local head = model:FindFirstChild("Head")
+					if hum and root and head then
+						draw_entry(model, model.Name, hum, root, head)
 					end
 				end
 			end

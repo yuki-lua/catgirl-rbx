@@ -504,7 +504,7 @@ utility.wrapper("combat/aura", function()
 					return
 				end
 				local entity = utility.Entity.Get.Distance(range, target_mode, anti_bot, team_check, true, direction)
-				if not entity or entity == character or not entity.Parent or not utility.Entity.IsAlive(entity) then
+				if not entity or entity == character or not entity.Parent or not utility.Entity.IsAlive(entity) or (anti_bot and not players:GetPlayerFromCharacter(entity)) then
 					clear_hud()
 					return
 				end
@@ -601,29 +601,27 @@ utility.wrapper("combat/aura", function()
 	local anim_joint = nil
 	local anim_orig_c0 = nil
 	local anim_dropdown = nil
+	local anim_tween = nil
+	local anim_running = false
+	local tween_service = game:GetService("TweenService")
 
 	local anim_styles = {
-		Slash = function(p)
-			local s = math.sin(p * math.pi)
-			return CFrame.new(-0.35 * s, -0.25 * s, -0.2 * s)
-				* CFrame.Angles(math.rad(-35 * s), math.rad(28 * s), math.rad(-42 * s))
-		end,
-		Fan = function(p)
-			local s = math.sin(p * math.pi)
-			local c = math.sin(p * math.pi * 2)
-			return CFrame.new(-0.2 * s, 0.1 * c, -0.15 * s)
-				* CFrame.Angles(math.rad(-20 * s), math.rad(-35 * c), math.rad(18 * s))
-		end,
-		Tilt = function(p)
-			local s = math.sin(p * math.pi)
-			return CFrame.new(-0.15 * s, -0.35 * s, -0.25 * s)
-				* CFrame.Angles(math.rad(-50 * s), math.rad(12 * s), math.rad(-65 * s))
-		end,
-		Spin = function(p)
-			local s = math.sin(p * math.pi)
-			return CFrame.new(0, -0.12 * s, -0.18 * s)
-				* CFrame.Angles(math.rad(-360 * p), math.rad(15 * s), math.rad(-12 * s))
-		end,
+		Slash = {
+			{ CFrame = CFrame.new(-0.35, -0.25, -0.2) * CFrame.Angles(math.rad(-35), math.rad(28), math.rad(-42)), Time = 0.08 },
+			{ CFrame = CFrame.new(0.15, -0.1, -0.05) * CFrame.Angles(math.rad(10), math.rad(-15), math.rad(12)), Time = 0.09 },
+		},
+		Fan = {
+			{ CFrame = CFrame.new(-0.2, 0.1, -0.15) * CFrame.Angles(math.rad(-20), math.rad(-35), math.rad(18)), Time = 0.08 },
+			{ CFrame = CFrame.new(0.1, -0.1, -0.1) * CFrame.Angles(math.rad(-15), math.rad(35), math.rad(-12)), Time = 0.08 },
+		},
+		Tilt = {
+			{ CFrame = CFrame.new(-0.15, -0.35, -0.25) * CFrame.Angles(math.rad(-50), math.rad(12), math.rad(-65)), Time = 0.09 },
+			{ CFrame = CFrame.new(-0.1, -0.2, -0.18) * CFrame.Angles(math.rad(-35), math.rad(5), math.rad(-45)), Time = 0.09 },
+		},
+		Spin = {
+			{ CFrame = CFrame.new(0, -0.12, -0.18) * CFrame.Angles(math.rad(-180), math.rad(15), math.rad(-12)), Time = 0.09 },
+			{ CFrame = CFrame.new(0, -0.12, -0.18) * CFrame.Angles(math.rad(-360), math.rad(0), math.rad(0)), Time = 0.09 },
+		},
 	}
 
 	local function get_anim_joint()
@@ -641,7 +639,7 @@ utility.wrapper("combat/aura", function()
 		end
 		if not vm then return nil end
 		local right = vm:FindFirstChild("RightHand") or vm:FindFirstChild("Right Arm")
-		local joint = right and (right:FindFirstChildOfClass("Motor6D") or right:FindFirstChildOfClass("Weld"))
+		local joint = right and (right:FindFirstChild("RightWrist") or right:FindFirstChildOfClass("Motor6D") or right:FindFirstChildOfClass("Weld"))
 		if not joint then
 			local hrp = vm:FindFirstChild("HumanoidRootPart")
 			joint = hrp and (hrp:FindFirstChildOfClass("Motor6D") or hrp:FindFirstChildOfClass("Weld"))
@@ -653,12 +651,51 @@ utility.wrapper("combat/aura", function()
 		return joint
 	end
 
-	local function restore_anim_joint()
-		if anim_joint and anim_joint.Parent and anim_orig_c0 then
-			anim_joint.C0 = anim_orig_c0
+	local function set_vm_hook(active)
+		if not (debug and debug.setupvalue) then return end
+		local sword = bedwars.GetController("SwordController")
+		local scythe = bedwars.GetController("ScytheController")
+		local real_vm = bedwars.GetController("ViewmodelController")
+		if active then
+			local fake = {
+				Controllers = {
+					ViewmodelController = {
+						isVisible = function() return not anim_swinging end,
+						playAnimation = function(...)
+							if not anim_swinging and real_vm then
+								real_vm:playAnimation(select(2, ...))
+							end
+						end,
+					},
+				},
+			}
+			if sword and sword.playSwordEffect then
+				pcall(debug.setupvalue, sword.playSwordEffect, 6, fake)
+			end
+			if scythe and scythe.playLocalAnimation then
+				pcall(debug.setupvalue, scythe.playLocalAnimation, 3, fake)
+			end
+		else
+			if bedwars.Knit then
+				if sword and sword.playSwordEffect then
+					pcall(debug.setupvalue, sword.playSwordEffect, 6, bedwars.Knit)
+				end
+				if scythe and scythe.playLocalAnimation then
+					pcall(debug.setupvalue, scythe.playLocalAnimation, 3, bedwars.Knit)
+				end
+			end
 		end
-		anim_joint = nil
-		anim_orig_c0 = nil
+	end
+
+	local function restore_anim_joint()
+		if anim_tween then
+			pcall(function() anim_tween:Cancel() end)
+			anim_tween = nil
+		end
+		if anim_joint and anim_joint.Parent and anim_orig_c0 then
+			anim_tween = tween_service:Create(anim_joint, TweenInfo.new(0.25, Enum.EasingStyle.Exponential), { C0 = anim_orig_c0 })
+			anim_tween:Play()
+		end
 		anim_swinging = false
 		anim_progress = 0
 	end
@@ -672,24 +709,42 @@ utility.wrapper("combat/aura", function()
 				anim_dropdown:set_visible(value)
 			end
 			if not value then
-				utility.Misc.Events.Remove("RenderStepped", "AuraAutoBlock")
+				anim_running = false
+				set_vm_hook(false)
 				restore_anim_joint()
 				return
 			end
-			utility.Misc.Events.Add("RenderStepped", "AuraAutoBlock", nil, function(dt)
-				if not anim_swinging then return end
-				local joint = get_anim_joint()
-				if not joint or not anim_orig_c0 then return end
-				anim_progress += dt * 3.5
-				if anim_progress >= 1 then
-					anim_swinging = false
-					anim_progress = 0
-					joint.C0 = anim_orig_c0
-					return
-				end
-				local fn = anim_styles[anim_mode]
-				if fn then
-					joint.C0 = anim_orig_c0 * fn(anim_progress)
+			anim_running = true
+			set_vm_hook(true)
+			task.spawn(function()
+				local started = false
+				while anim_running do
+					if anim_swinging then
+						local joint = get_anim_joint()
+						if joint and anim_orig_c0 then
+							local first = not started
+							started = true
+							local frames = anim_styles[anim_mode] or anim_styles.Slash
+							for _, v in ipairs(frames) do
+								if not anim_running or not anim_swinging then break end
+								anim_tween = tween_service:Create(
+									joint,
+									TweenInfo.new(first and 0.08 or v.Time, Enum.EasingStyle.Linear),
+									{ C0 = anim_orig_c0 * v.CFrame }
+								)
+								anim_tween:Play()
+								anim_tween.Completed:Wait()
+								first = false
+							end
+							anim_swinging = false
+						else
+							anim_swinging = false
+						end
+					elseif started then
+						started = false
+						restore_anim_joint()
+					end
+					task.wait(0.016)
 				end
 			end)
 		end,
@@ -1144,8 +1199,6 @@ end)
 utility.wrapper("world/scaffold", function()
 	local delay = 0.05
 	local expand = 1
-	local tower = true
-	local downwards = true
 	local block_mode = "Manual"
 	local nextPlace = 0
 	local placeCtrl, engine, store
@@ -1158,6 +1211,25 @@ utility.wrapper("world/scaffold", function()
 		Vector3.new(0, 0, -1),
 		Vector3.new(0, 1, 0),
 	}
+
+	local function getHeldBlock()
+		local inv = bedwars.GetController("InventoryController")
+		if inv and inv.getHandItem then
+			local item = inv:getHandItem()
+			if item and item.itemType and engine:getBlock(item.itemType) then
+				return item
+			end
+		end
+		local char = local_player.Character
+		if char then
+			for _, child in ipairs(char:GetChildren()) do
+				if child:IsA("Tool") and child:GetAttribute("ItemType") then
+					return child
+				end
+			end
+		end
+		return nil
+	end
 
 	local function getPlacer()
 		placeCtrl = placeCtrl or bedwars.GetController("BlockPlacementController")
@@ -1192,22 +1264,34 @@ utility.wrapper("world/scaffold", function()
 
 				local placer = getPlacer()
 				if not placer then return end
+
+				if block_mode == "Manual" and not getHeldBlock() then
+					return
+				elseif block_mode == "Switch" and not getHeldBlock() then
+					local inv = bedwars.GetController("InventoryController")
+					if inv and inv.getHandItem then
+						local store_mod = bedwars.GetModule("store")
+						local state = store_mod and store_mod:getState()
+						local hotbar = state and state.Inventory and state.Inventory.observedInventory and state.Inventory.observedInventory.hotbar
+						if hotbar then
+							for i, slot in ipairs(hotbar) do
+								if slot and slot.item and slot.item.itemType and engine:getBlock(slot.item.itemType) then
+									if inv.setHandItem then
+										inv:setHandItem(slot.item)
+									end
+									break
+								end
+							end
+						end
+					end
+				end
+
 				nextPlace = now + delay
 
 				local move = Vector3.new(hum.MoveDirection.X, 0, hum.MoveDirection.Z)
 				move = move.Magnitude > 0.01 and move.Unit or Vector3.zero
 
-				local towering = tower and user_input_service:IsKeyDown(Enum.KeyCode.Space)
-				if towering then
-					local v = hrp.AssemblyLinearVelocity
-					hrp.AssemblyLinearVelocity = Vector3.new(v.X, 38, v.Z)
-					move = Vector3.zero
-				end
-
 				local drop = hrp.Size.Y / 2 + hum.HipHeight + 1.5
-				if downwards and user_input_service:IsKeyDown(Enum.KeyCode.LeftShift) then
-					drop += 3
-				end
 
 				for i = expand, 1, -1 do
 					local pos = hrp.Position + move * (i * 3) - Vector3.yAxis * drop
@@ -1241,18 +1325,6 @@ utility.wrapper("world/scaffold", function()
 		items = { "Manual", "Switch", "Silent" },
 		default = "Manual",
 		callback = function(v) block_mode = v end,
-	})
-
-	scaffold:create_mini_toggle({
-		name = "Tower",
-		default = true,
-		callback = function(v) tower = v end,
-	})
-
-	scaffold:create_mini_toggle({
-		name = "Downwards",
-		default = true,
-		callback = function(v) downwards = v end,
 	})
 
 	scaffold:create_slider({

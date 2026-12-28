@@ -2213,6 +2213,9 @@ function ui_library:_dismiss_notification(notification)
 	table.insert(self.threads, cleanup_thread)
 end
 
+-- Supports both:
+--   ui:notify("enable"|"disable"|"warning"|"info", tag, message, detail, duration)
+--   ui:notify(title, description, duration)  (legacy fallback)
 function ui_library:notify(arg1, arg2, arg3, arg4, arg5)
 	if self.destroyed or self.hud_enabled == false then return end
 	local styles = {
@@ -3026,6 +3029,7 @@ function ui_library:_build_builtin_settings()
 		return ok
 	end
 
+	-- Automatically create Default config on load if it does not exist yet
 	do
 		local io = self.config_io or {}
 		local default_path = self.game_folder .. "/Default.json"
@@ -3137,6 +3141,8 @@ function ui_library:_build_builtin_settings()
 		end,
 	})
 	detach_mod.stored.enabled = false
+
+	-- Create default centered TargetHUD targeting LocalPlayer automatically
 	local default_hud = self:create_target_hud({visible = true})
 	self.target_hud = default_hud
 	default_hud:set_target(players.LocalPlayer)

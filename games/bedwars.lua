@@ -1153,7 +1153,6 @@ end)
 utility.wrapper("world/breaker", function()
 	local range = 20
 	local break_delay = 0.25
-	local ignore_shield = false
 	local next_break = 0
 	local next_scan = 0
 	local beds = {}
@@ -1206,18 +1205,14 @@ utility.wrapper("world/breaker", function()
 					next_scan = now + 0.5
 					scan_beds()
 				end
-				local server_now = workspace:GetServerTimeNow()
 				local best_block, best_cell, best_distance = nil, nil, range
 				for _, block in ipairs(beds) do
 					if block and block.Parent then
 						local distance = utility.Entity.GetMagnitude(block.Position, root.Position)
 						if distance <= best_distance then
-							local shielded = not ignore_shield and (block:GetAttribute("BedShieldEndTime") or 0) > server_now
-							if not shielded then
-								local cell = block_engine:getBlockPosition(block.Position)
-								if block_engine:isBlockBreakable({ blockPosition = cell }, local_player) then
-									best_block, best_cell, best_distance = block, cell, distance
-								end
+							local cell = block_engine:getBlockPosition(block.Position)
+							if block_engine:isBlockBreakable({ blockPosition = cell }, local_player) then
+								best_block, best_cell, best_distance = block, cell, distance
 							end
 						end
 					end
@@ -1238,14 +1233,6 @@ utility.wrapper("world/breaker", function()
 					promise:catch(function() end)
 				end
 			end)
-		end,
-	})
-
-	breaker:create_mini_toggle({
-		name = "Ignore Shield",
-		default = false,
-		callback = function(value)
-			ignore_shield = value
 		end,
 	})
 
@@ -1271,5 +1258,137 @@ utility.wrapper("world/breaker", function()
 		callback = function(value)
 			break_delay = value / 100
 		end,
+	})
+end)
+
+utility.wrapper("visuals/animations", function()
+	local mode = "Slash"
+	local speed = 1.4
+	local intensity = 1.0
+	local progress = 0
+	local swinging = false
+	local orig_c0 = nil
+	local cached_joint = nil
+
+	local function get_joint()
+		if cached_joint and cached_joint.Parent then
+			return cached_joint
+		end
+		local vm = workspace.CurrentCamera and workspace.CurrentCamera:FindFirstChild("Viewmodel")
+		if not vm then
+			for _, child in ipairs(workspace.CurrentCamera:GetChildren()) do
+				if child:IsA("Model") and child.Name:lower():find("viewmodel") then
+					vm = child
+					break
+				end
+			end
+		end
+		if not vm then return nil end
+		local right = vm:FindFirstChild("RightHand") or vm:FindFirstChild("Right Arm")
+		local joint = right and (right:FindFirstChildOfClass("Motor6D") or right:FindFirstChildOfClass("Weld"))
+		if not joint then
+			local hrp = vm:FindFirstChild("HumanoidRootPart")
+			joint = hrp and (hrp:FindFirstChildOfClass("Motor6D") or hrp:FindFirstChildOfClass("Weld"))
+		end
+		if joint then
+			cached_joint = joint
+			orig_c0 = joint.C0
+		end
+		return joint
+	end
+
+	local function restore_joint()
+		if cached_joint and cached_joint.Parent and orig_c0 then
+			cached_joint.C0 = orig_c0
+		end
+		cached_joint = nil
+		orig_c0 = nil
+	end
+
+	local styles = {
+		Slash = function(p, amp)
+			local s = math.sin(p * math.pi)
+			return CFrame.new(-0.35 * s * amp, -0.25 * s * amp, -0.2 * s * amp)
+				* CFrame.Angles(math.rad(-35 * s * amp), math.rad(28 * s * amp), math.rad(-42 * s * amp))
+		end,
+		Fan = function(p, amp)
+			local s = math.sin(p * math.pi)
+			local c = math.sin(p * math.pi * 2)
+			return CFrame.new(-0.2 * s * amp, 0.1 * c * amp, -0.15 * s * amp)
+				* CFrame.Angles(math.rad(-20 * s * amp), math.rad(-35 * c * amp), math.rad(18 * s * amp))
+		end,
+		Tilt = function(p, amp)
+			local s = math.sin(p * math.pi)
+			return CFrame.new(-0.15 * s * amp, -0.35 * s * amp, -0.25 * s * amp)
+				* CFrame.Angles(math.rad(-50 * s * amp), math.rad(12 * s * amp), math.rad(-65 * s * amp))
+		end,
+		Spin = function(p, amp)
+			local s = math.sin(p * math.pi)
+			return CFrame.new(0, -0.12 * s * amp, -0.18 * s * amp)
+				* CFrame.Angles(math.rad(-360 * p * amp), math.rad(15 * s * amp), math.rad(-12 * s * amp))
+		end,
+	}
+
+	local animations = sections.Visuals:create_toggle({
+		name = "Animations",
+		callback = function(enabled)
+			if not enabled then
+				utility.Misc.Events.Remove("RenderStepped", "Animations")
+				progress = 0
+				swinging = false
+				restore_joint()
+				return
+			end
+			utility.Misc.Events.Add("RenderStepped", "Animations", nil, function(dt)
+				local joint = get_joint()
+				if not joint or not orig_c0 then return end
+				if user_input_service:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) and not bedwars.GetUI() then
+					if not swinging then
+						swinging = true
+						progress = 0
+					end
+				end
+				if swinging then
+					progress += dt * speed * 2.5
+					if progress >= 1 then
+						progress = 0
+						swinging = false
+						joint.C0 = orig_c0
+						return
+					end
+					local fn = styles[mode]
+					if fn then
+						joint.C0 = orig_c0 * fn(progress, intensity)
+					end
+				end
+			end)
+		end,
+	})
+
+	animations:create_dropdown({
+		name = "Mode",
+		items = { "Slash", "Fan", "Tilt", "Spin" },
+		default = "Slash",
+		callback = function(v) mode = v end,
+	})
+
+	animations:create_slider({
+		name = "Speed",
+		min = 0.5,
+		max = 3,
+		default = 1.4,
+		step = 0.1,
+		format = "%.1f",
+		callback = function(v) speed = v end,
+	})
+
+	animations:create_slider({
+		name = "Intensity",
+		min = 0.3,
+		max = 2,
+		default = 1,
+		step = 0.1,
+		format = "%.1f",
+		callback = function(v) intensity = v end,
 	})
 end)

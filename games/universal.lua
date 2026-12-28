@@ -552,17 +552,6 @@ utility.wrapper("entity/long_jump", function()
 				root.CFrame = root.CFrame + direction * long_jump_speed * 0.15
 			end
 		end,
-		["CFrame 3"] = function(root, direction, state, dt)
-			state.step_timer = state.step_timer + dt
-			if state.step_timer < 0.1 then return end
-			state.step_timer = 0
-			if state.steps < long_jump_steps then
-				state.steps = state.steps + 1
-				root.CFrame = root.CFrame + direction * long_jump_speed * 0.15
-			elseif glide_enabled then
-				root.CFrame = root.CFrame + direction * long_jump_speed * 0.15
-			end
-		end,
 	}
 
 	local long_jump
@@ -603,7 +592,7 @@ utility.wrapper("entity/long_jump", function()
 
 	long_jump:create_dropdown({
 		name = "Mode",
-		items = { "Velocity", "CFrame", "CFrame 2", "CFrame 3" },
+		items = { "Velocity", "CFrame", "CFrame 2" },
 		default = "Velocity",
 		fire_initial = false,
 		callback = function(value)

@@ -1747,7 +1747,7 @@ function module_methods:_add_control(kind, options)
 	end
 	self.ui:_queue_save()
 
-	if control.fire_initial then
+	if control.fire_initial or stored ~= nil then
 		call_callback(self.ui, control.callback, control:get())
 	end
 	return control

@@ -553,7 +553,9 @@ utility.wrapper("combat/aura", function()
 				end
 				if distance <= start_swing and now >= next_swing then
 					next_swing = now + (synced and attack_delay or swing_delay)
-					sword:swingSwordAtMouse()
+					if not auto_block then
+						pcall(function() sword:swingSwordAtMouse() end)
+					end
 				end
 				if distance <= start_attack then
 					if attack_remote == nil then
@@ -574,12 +576,6 @@ utility.wrapper("combat/aura", function()
 					if auto_block then
 						anim_swinging = true
 						anim_progress = 0
-						local meta = sword and sword.getHandItem and sword:getHandItem()
-						if sword and sword.playSwordEffect and meta then
-							pcall(function() sword:playSwordEffect(meta, false) end)
-						elseif sword and sword.swingSwordAtMouse then
-							pcall(function() sword:swingSwordAtMouse() end)
-						end
 					end
 					attack_remote:SendToServer({
 						weapon = tool,
@@ -615,55 +611,13 @@ utility.wrapper("combat/aura", function()
 		end,
 	})
 
-	local anim_mode = "Slash"
 	local anim_joint = nil
 	local anim_orig_c0 = nil
-	local anim_dropdown = nil
 	local anim_tween = nil
 	local anim_running = false
+	local anim_last_hit = 0
 	local tween_service = game:GetService("TweenService")
-
-	local anim_styles = {
-		Slash = {
-			{ CFrame = CFrame.new(-0.35, -0.25, -0.2) * CFrame.Angles(math.rad(-35), math.rad(28), math.rad(-42)), Time = 0.08 },
-			{ CFrame = CFrame.new(0.15, -0.1, -0.05) * CFrame.Angles(math.rad(10), math.rad(-15), math.rad(12)), Time = 0.09 },
-		},
-		Fan = {
-			{ CFrame = CFrame.new(-0.2, 0.1, -0.15) * CFrame.Angles(math.rad(-20), math.rad(-35), math.rad(18)), Time = 0.08 },
-			{ CFrame = CFrame.new(0.1, -0.1, -0.1) * CFrame.Angles(math.rad(-15), math.rad(35), math.rad(-12)), Time = 0.08 },
-		},
-		Tilt = {
-			{ CFrame = CFrame.new(-0.15, -0.35, -0.25) * CFrame.Angles(math.rad(-50), math.rad(12), math.rad(-65)), Time = 0.09 },
-			{ CFrame = CFrame.new(-0.1, -0.2, -0.18) * CFrame.Angles(math.rad(-35), math.rad(5), math.rad(-45)), Time = 0.09 },
-		},
-		Spin = {
-			{ CFrame = CFrame.new(0, -0.12, -0.18) * CFrame.Angles(math.rad(-180), math.rad(15), math.rad(-12)), Time = 0.09 },
-			{ CFrame = CFrame.new(0, -0.12, -0.18) * CFrame.Angles(math.rad(-360), math.rad(0), math.rad(0)), Time = 0.09 },
-		},
-		Exhibition = {
-			{ CFrame = CFrame.new(-0.4, -0.2, -0.2) * CFrame.Angles(math.rad(-55), math.rad(35), math.rad(-25)), Time = 0.07 },
-			{ CFrame = CFrame.new(-0.2, -0.3, -0.1) * CFrame.Angles(math.rad(-25), math.rad(-10), math.rad(-50)), Time = 0.08 },
-		},
-		Smooth = {
-			{ CFrame = CFrame.new(-0.25, -0.18, -0.12) * CFrame.Angles(math.rad(-28), math.rad(18), math.rad(-28)), Time = 0.1 },
-			{ CFrame = CFrame.new(0.05, -0.05, -0.02) * CFrame.Angles(math.rad(-5), math.rad(-8), math.rad(5)), Time = 0.1 },
-		},
-		Stab = {
-			{ CFrame = CFrame.new(0, -0.08, 0.25) * CFrame.Angles(math.rad(-10), math.rad(0), math.rad(-8)), Time = 0.06 },
-			{ CFrame = CFrame.new(0, -0.05, -0.65) * CFrame.Angles(math.rad(-20), math.rad(0), math.rad(-5)), Time = 0.08 },
-		},
-		Old = {
-			{ CFrame = CFrame.new(-0.5, -0.15, -0.1) * CFrame.Angles(math.rad(-65), math.rad(10), math.rad(-55)), Time = 0.08 },
-			{ CFrame = CFrame.new(-0.15, -0.35, -0.15) * CFrame.Angles(math.rad(-30), math.rad(-20), math.rad(-25)), Time = 0.09 },
-		},
-		Swang = {
-			{ CFrame = CFrame.new(-0.3, -0.22, -0.18) * CFrame.Angles(math.rad(-40), math.rad(40), math.rad(-35)), Time = 0.08 },
-			{ CFrame = CFrame.new(0.2, -0.28, -0.15) * CFrame.Angles(math.rad(-18), math.rad(-42), math.rad(25)), Time = 0.08 },
-		},
-		Random = {
-			{ CFrame = CFrame.Angles(math.rad(120), math.rad(45), math.rad(210)), Time = 0.1 },
-		},
-	}
+	local block_pose = CFrame.new(-0.2, -0.35, -0.75) * CFrame.Angles(math.rad(-75), math.rad(15), math.rad(-55))
 
 	local function get_anim_joint()
 		if anim_joint and anim_joint.Parent then return anim_joint end
@@ -746,9 +700,6 @@ utility.wrapper("combat/aura", function()
 		default = false,
 		callback = function(value)
 			auto_block = value
-			if anim_dropdown then
-				anim_dropdown:set_visible(value)
-			end
 			if not value then
 				anim_running = false
 				set_vm_hook(false)
@@ -758,31 +709,25 @@ utility.wrapper("combat/aura", function()
 			anim_running = true
 			set_vm_hook(true)
 			task.spawn(function()
-				local started = false
+				local blocking = false
 				while anim_running do
 					if anim_swinging then
-						local joint = get_anim_joint()
-						if joint and anim_orig_c0 then
-							local first = not started
-							started = true
-							local frames = anim_styles[anim_mode] or anim_styles.Slash
-							for _, v in ipairs(frames) do
-								if not anim_running or not anim_swinging then break end
-								anim_tween = tween_service:Create(
-									joint,
-									TweenInfo.new(first and 0.08 or v.Time, Enum.EasingStyle.Linear),
-									{ C0 = anim_orig_c0 * v.CFrame }
-								)
-								anim_tween:Play()
-								anim_tween.Completed:Wait()
-								first = false
-							end
-							anim_swinging = false
+						anim_last_hit = os.clock()
+						anim_swinging = false
+					end
+					local should_block = (os.clock() - anim_last_hit) < 0.25
+					local joint = get_anim_joint()
+					if should_block and joint and anim_orig_c0 then
+						if not blocking then
+							blocking = true
+							if anim_tween then pcall(function() anim_tween:Cancel() end) end
+							anim_tween = tween_service:Create(joint, TweenInfo.new(0.08, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { C0 = anim_orig_c0 * block_pose })
+							anim_tween:Play()
 						else
-							anim_swinging = false
+							joint.C0 = anim_orig_c0 * block_pose
 						end
-					elseif started then
-						started = false
+					elseif blocking then
+						blocking = false
 						restore_anim_joint()
 					end
 					task.wait(0.016)
@@ -790,16 +735,6 @@ utility.wrapper("combat/aura", function()
 			end)
 		end,
 	})
-
-	anim_dropdown = aura:create_dropdown({
-		name = "Animations",
-		items = { "Slash", "Fan", "Tilt", "Spin", "Exhibition", "Smooth", "Stab", "Old", "Swang", "Random" },
-		default = "Slash",
-		callback = function(value)
-			anim_mode = value
-		end,
-	})
-	anim_dropdown:set_visible(auto_block)
 
 	aura:create_mini_toggle({
 		name = "Hitreg Check",
@@ -1367,19 +1302,47 @@ utility.wrapper("world/scaffold", function()
 		return false
 	end
 
+	local saved_hand = nil
+	local equip_remote = nil
+
+	local function switch_hand(tool)
+		local char = local_player.Character
+		local hand_val = char and char:FindFirstChild("HandInvItem")
+		if not hand_val or not tool or hand_val.Value == tool then return end
+		if equip_remote == nil then
+			equip_remote = bedwars.GetRemote("EquipItem") or false
+		end
+		if equip_remote then
+			task.spawn(function()
+				pcall(function()
+					equip_remote:CallServerAsync({ hand = tool })
+				end)
+			end)
+		end
+		hand_val.Value = tool
+	end
+
 	local scaffold = sections.World:create_toggle({
 		name = "Scaffold",
 		callback = function(on)
 			if not on then
 				utility.Misc.Events.Remove("Heartbeat", "Scaffold")
+				if saved_hand then
+					switch_hand(saved_hand)
+					saved_hand = nil
+				end
 				nextPlace = 0
 				lastPos = Vector3.zero
 				return
 			end
 
+			local char = local_player.Character
+			local hand_val = char and char:FindFirstChild("HandInvItem")
+			saved_hand = hand_val and hand_val.Value or nil
+
 			utility.Misc.Events.Add("Heartbeat", "Scaffold", nil, function()
-				local char, hum, hrp = utility.Entity.Get.Character(local_player)
-				if not (char and hum and hrp) or bedwars.GetUI() then return end
+				local c, hum, hrp = utility.Entity.Get.Character(local_player)
+				if not (c and hum and hrp) or bedwars.GetUI() then return end
 
 				local now = os.clock()
 				if now < nextPlace then return end
@@ -1389,6 +1352,10 @@ utility.wrapper("world/scaffold", function()
 
 				local item = getBlockItem()
 				if not item or not item.itemType then return end
+
+				if item.tool then
+					switch_hand(item.tool)
+				end
 
 				nextPlace = now + delay
 

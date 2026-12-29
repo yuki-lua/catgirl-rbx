@@ -787,7 +787,7 @@ utility.wrapper("combat/aura", function()
 			anim_mode = value
 		end,
 	})
-	anim_dropdown:set_visible(false)
+	anim_dropdown:set_visible(auto_block)
 
 	aura:create_mini_toggle({
 		name = "Hitreg Check",
@@ -1226,38 +1226,75 @@ utility.wrapper("entity/no_slow", function()
 end)
 
 utility.wrapper("world/scaffold", function()
-	local delay = 0.05
+	local delay = 0.03
 	local expand = 1
 	local block_mode = "Silent"
 	local nextPlace = 0
-	local placeCtrl, engine, store
+	local lastPos = Vector3.zero
+	local placeCtrl, engine, store, itemMeta, clientStore
 
-	local dirs = {
-		Vector3.new(0, -1, 0),
-		Vector3.new(1, 0, 0),
-		Vector3.new(-1, 0, 0),
-		Vector3.new(0, 0, 1),
-		Vector3.new(0, 0, -1),
-		Vector3.new(0, 1, 0),
-	}
-
-	local function getHeldBlock()
-		local inv = bedwars.GetController("InventoryController")
-		if inv and inv.getHandItem then
-			local item = inv:getHandItem()
-			if item and item.itemType and engine:getBlock(item.itemType) then
-				return item
-			end
-		end
-		local char = local_player.Character
-		if char then
-			for _, child in ipairs(char:GetChildren()) do
-				if child:IsA("Tool") and child:GetAttribute("ItemType") then
-					return child
+	local adjacent = {}
+	for x = -1, 1 do
+		for y = -1, 1 do
+			for z = -1, 1 do
+				if not (x == 0 and y == 0 and z == 0) then
+					adjacent[#adjacent + 1] = Vector3.new(x, y, z)
 				end
 			end
 		end
-		return nil
+	end
+
+	local function roundPos(pos)
+		return Vector3.new(
+			math.floor(pos.X / 3 + 0.5) * 3,
+			math.floor(pos.Y / 3 + 0.5) * 3,
+			math.floor(pos.Z / 3 + 0.5) * 3
+		)
+	end
+
+	local function isBlockType(itemType)
+		if type(itemType) ~= "string" then return false end
+		if itemMeta and itemMeta[itemType] then
+			return itemMeta[itemType].block ~= nil
+		end
+		if engine and engine.getBlock then
+			local ok, b = pcall(function() return engine:getBlock(itemType) end)
+			if ok and b then return true end
+		end
+		return itemType:find("wool") ~= nil
+	end
+
+	local function getInvState()
+		if not clientStore then
+			local mod = bedwars.GetModule("client-store") or bedwars.GetModule("store")
+			clientStore = mod and (mod.ClientStore or mod)
+		end
+		if not clientStore or not clientStore.getState then return nil end
+		local ok, state = pcall(function() return clientStore:getState() end)
+		return ok and state and state.Inventory and state.Inventory.observedInventory and state.Inventory.observedInventory.inventory or nil
+	end
+
+	local function getBlockItem()
+		local inv = getInvState()
+		local hand = inv and inv.hand
+		if hand and isBlockType(hand.itemType) then
+			return hand
+		end
+		if block_mode == "Manual" then
+			return nil
+		end
+		local items = inv and inv.items
+		if not items then return nil end
+		local fallback = nil
+		for _, item in ipairs(items) do
+			if item and isBlockType(item.itemType) then
+				if item.itemType:find("wool") then
+					return item
+				end
+				fallback = fallback or item
+			end
+		end
+		return fallback
 	end
 
 	local function getPlacer()
@@ -1270,9 +1307,22 @@ utility.wrapper("world/scaffold", function()
 			engine = mod and mod.BlockEngine
 			store = engine and engine:getStore()
 		end
+		if not itemMeta then
+			local metaMod = bedwars.GetModule("item-meta")
+			itemMeta = metaMod and (metaMod.getItemMeta and nil or metaMod)
+		end
 		if not engine or not store then return nil end
 
 		return placer
+	end
+
+	local function hasAdjacent(cell)
+		for _, offset in ipairs(adjacent) do
+			if store:getBlockAt(cell + offset) then
+				return true
+			end
+		end
+		return false
 	end
 
 	local scaffold = sections.World:create_toggle({
@@ -1281,6 +1331,7 @@ utility.wrapper("world/scaffold", function()
 			if not on then
 				utility.Misc.Events.Remove("Heartbeat", "Scaffold")
 				nextPlace = 0
+				lastPos = Vector3.zero
 				return
 			end
 
@@ -1294,56 +1345,41 @@ utility.wrapper("world/scaffold", function()
 				local placer = getPlacer()
 				if not placer then return end
 
-				if block_mode == "Manual" and not getHeldBlock() then
-					return
-				elseif block_mode == "Switch" and not getHeldBlock() then
-					local inv = bedwars.GetController("InventoryController")
-					if inv and inv.getHandItem then
-						local store_mod = bedwars.GetModule("store")
-						local state = store_mod and store_mod:getState()
-						local hotbar = state and state.Inventory and state.Inventory.observedInventory and state.Inventory.observedInventory.hotbar
-						if hotbar then
-							for i, slot in ipairs(hotbar) do
-								if slot and slot.item and slot.item.itemType and engine:getBlock(slot.item.itemType) then
-									if inv.setHandItem then
-										inv:setHandItem(slot.item)
-									end
-									break
-								end
-							end
-						end
+				local item = getBlockItem()
+				if not item or not item.itemType then return end
+
+				if block_mode == "Switch" then
+					local invCtrl = bedwars.GetController("InventoryController")
+					if invCtrl and invCtrl.setHandItem then
+						pcall(function() invCtrl:setHandItem(item) end)
 					end
 				end
 
 				nextPlace = now + delay
 
 				local move = Vector3.new(hum.MoveDirection.X, 0, hum.MoveDirection.Z)
-				move = move.Magnitude > 0.01 and move.Unit or Vector3.zero
-
-				local drop = hrp.Size.Y / 2 + hum.HipHeight + 1.5
+				local hip = hrp.Size.Y / 2 + hum.HipHeight + 1.5
+				local isDiagonal = move.Magnitude > 0.05
+					and math.abs(math.round(math.deg(math.atan2(-move.X, -move.Z)) / 45) * 45) % 90 == 45
 
 				for i = expand, 1, -1 do
-					local pos = hrp.Position + move * (i * 3) - Vector3.yAxis * drop
-					local cell = engine:getBlockPosition(pos)
-					if store:getBlockAt(cell) then continue end
-
-					for _, offset in ipairs(dirs) do
-						local adj = cell + offset
-						local block = store:getBlockAt(adj)
-						if block then
-							local norm = -offset
-							placer:placeBlock(cell, {
-								target = {
-									blockInstance = block,
-									blockRef = { blockPosition = adj },
-									hitPosition = adj * 3 + norm * 1.5,
-									hitNormal = norm,
-								},
-								placementPosition = cell,
-							})
-							break
+					local worldPos = roundPos(hrp.Position - Vector3.new(0, hip, 0) + move * (i * 3))
+					if isDiagonal then
+						local dt = lastPos - worldPos
+						if ((dt.X == 0 and dt.Z ~= 0) or (dt.X ~= 0 and dt.Z == 0))
+							and ((lastPos - hrp.Position) * Vector3.new(1, 0, 1)).Magnitude < 2.5 then
+							worldPos = lastPos
 						end
 					end
+
+					local cell = engine:getBlockPosition(worldPos)
+					if not store:getBlockAt(cell) and hasAdjacent(cell) then
+						placer.blockType = item.itemType
+						pcall(function()
+							placer:placeBlock(cell)
+						end)
+					end
+					lastPos = worldPos
 				end
 			end)
 		end,

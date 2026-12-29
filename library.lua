@@ -3002,7 +3002,6 @@ function ui_library:_build_builtin_settings()
 			local mod = self.modules[module_id]
 			if mod and type(mod_data) == "table" and not mod.builtin then
 				if mod_data.keybind ~= nil then mod:set_keybind(mod_data.keybind) end
-				if mod_data.enabled ~= nil then mod:set_enabled(mod_data.enabled == true, true) end
 				if type(mod_data.controls) == "table" then
 					for _, ctrl in ipairs(mod.controls) do
 						if mod_data.controls[ctrl.id] ~= nil then
@@ -3010,6 +3009,7 @@ function ui_library:_build_builtin_settings()
 						end
 					end
 				end
+				if mod_data.enabled ~= nil then mod:set_enabled(mod_data.enabled == true, false) end
 			end
 		end
 		self:_refresh_array_list()

@@ -801,7 +801,12 @@ function ui_library:_queue_save()
 	end
 	self.save_scheduled = task.delay(self.save_delay, function()
 		self.save_scheduled = nil
-		if not self.destroyed then self:save_config() end
+		if not self.destroyed then
+			self:save_config()
+			if self.auto_save_enabled and type(self.save_named_config) == "function" then
+				pcall(self.save_named_config, self, "Default", true)
+			end
+		end
 	end)
 end
 

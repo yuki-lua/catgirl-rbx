@@ -18,9 +18,7 @@ utility.wrapper("combat/anti_bot", function()
 		if players:GetPlayerFromCharacter(model) then return false end
 		if ab_enabled then return true end
 		return not (
-			model:GetAttribute("EntityUUID") ~= nil
-			and model:GetAttribute("SpawnId") ~= nil
-			and model:GetAttribute("Health") ~= nil
+			model:GetAttribute("Health") ~= nil
 		)
 	end
 

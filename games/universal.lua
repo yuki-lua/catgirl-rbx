@@ -30,12 +30,7 @@ utility.wrapper("combat/anti_bot", function()
 	ui.is_bot = function(model)
 		if not model then return true end
 		if players:GetPlayerFromCharacter(model) then return false end
-		if ab_enabled then return true end
-		return not (
-			model:GetAttribute("EntityUUID") ~= nil
-			and model:GetAttribute("SpawnId") ~= nil
-			and model:GetAttribute("Health") ~= nil
-		)
+		return ab_enabled
 	end
 
 	sections.Combat:create_toggle({

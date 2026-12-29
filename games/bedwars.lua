@@ -8,7 +8,29 @@ local bedwars = loadstring(game:HttpGet(base_url .. "/libraries/bedwars.lua", tr
 local local_player = players.LocalPlayer
 local mouse = local_player:GetMouse()
 
-ui:clean("module", { "Aim Assist", "Auto Clicker", "Trigger Bot", "Prevention", "Server", "Phase" })
+ui:clean("module", { "Anti Bot", "Aim Assist", "Auto Clicker", "Trigger Bot", "Prevention", "Server", "Phase" })
+
+utility.wrapper("combat/anti_bot", function()
+	local ab_enabled = false
+
+	ui.is_bot = function(model)
+		if not model then return true end
+		if players:GetPlayerFromCharacter(model) then return false end
+		if ab_enabled then return true end
+		return not (
+			model:GetAttribute("EntityUUID") ~= nil
+			and model:GetAttribute("SpawnId") ~= nil
+			and model:GetAttribute("Health") ~= nil
+		)
+	end
+
+	sections.Combat:create_toggle({
+		name = "Anti Bot",
+		callback = function(enabled)
+			ab_enabled = enabled
+		end,
+	})
+end)
 
 local function fire_signal(signal)
 	if firesignal then
@@ -1254,8 +1276,9 @@ utility.wrapper("world/scaffold", function()
 
 	local function isBlockType(itemType)
 		if type(itemType) ~= "string" then return false end
-		if itemMeta and itemMeta[itemType] then
-			return itemMeta[itemType].block ~= nil
+		if itemMeta then
+			local meta = itemMeta[itemType]
+			if meta then return meta.block ~= nil end
 		end
 		if engine and engine.getBlock then
 			local ok, b = pcall(function() return engine:getBlock(itemType) end)
@@ -1266,8 +1289,10 @@ utility.wrapper("world/scaffold", function()
 
 	local function getInvState()
 		if not clientStore then
-			local mod = bedwars.GetModule("client-store") or bedwars.GetModule("store")
-			clientStore = mod and (mod.ClientStore or mod)
+			local ok, mod = pcall(function()
+				return require(local_player.PlayerScripts.TS.ui.store)
+			end)
+			clientStore = ok and mod and mod.ClientStore or false
 		end
 		if not clientStore or not clientStore.getState then return nil end
 		local ok, state = pcall(function() return clientStore:getState() end)
@@ -1307,9 +1332,14 @@ utility.wrapper("world/scaffold", function()
 			engine = mod and mod.BlockEngine
 			store = engine and engine:getStore()
 		end
-		if not itemMeta then
+		if itemMeta == nil then
 			local metaMod = bedwars.GetModule("item-meta")
-			itemMeta = metaMod and (metaMod.getItemMeta and nil or metaMod)
+			if metaMod and metaMod.getItemMeta and debug and debug.getupvalue then
+				local ok, tbl = pcall(debug.getupvalue, metaMod.getItemMeta, 1)
+				itemMeta = (ok and type(tbl) == "table") and tbl or false
+			else
+				itemMeta = false
+			end
 		end
 		if not engine or not store then return nil end
 

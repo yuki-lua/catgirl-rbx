@@ -50,7 +50,6 @@ utility.wrapper("combat/aim_assist", function()
 	local prediction = 0.03
 	local tool_check = true
 	local team_check = false
-	local anti_bot = true
 	local require_mouse = true
 	local fov = 120
 	local target_mode = "Angle"
@@ -72,10 +71,10 @@ utility.wrapper("combat/aim_assist", function()
 				if require_mouse and not user_input_service:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) then return end
 				if os.clock() >= next_search then
 					next_search = os.clock() + 0.05
-					aim_target = utility.Entity.Get.Distance(aim_distance, target_mode, anti_bot, team_check, true, fov)
+					aim_target = utility.Entity.Get.Distance(aim_distance, target_mode, false, team_check, true, fov)
 				end
 				local entity = aim_target
-				if entity and entity ~= player.Character and entity.Parent and utility.Entity.IsAlive(entity) then
+				if entity and entity ~= player.Character and entity.Parent and utility.Entity.IsAlive(entity) and not (ui.is_bot and ui.is_bot(entity)) then
 					if tool_check then
 						local sword = bedwars.GetController("SwordController")
 						local hand_item = sword and sword:getHandItem()
@@ -105,14 +104,6 @@ utility.wrapper("combat/aim_assist", function()
 		default = false,
 		callback = function(value)
 			team_check = value
-		end,
-	})
-
-	aim_assist:create_mini_toggle({
-		name = "Anti Bot",
-		default = true,
-		callback = function(value)
-			anti_bot = value
 		end,
 	})
 
@@ -300,7 +291,6 @@ utility.wrapper("combat/aura", function()
 	local synced = false
 	local silent = false
 	local team_check = false
-	local anti_bot = true
 	local hitreg_check = true
 	local hitreg_delay = 0.2555
 	local next_swing = 0
@@ -525,7 +515,7 @@ utility.wrapper("combat/aura", function()
 					clear_hud()
 					return
 				end
-				local entity = utility.Entity.Get.Distance(range, target_mode, anti_bot, team_check, true, direction)
+				local entity = utility.Entity.Get.Distance(range, target_mode, false, team_check, true, direction)
 				if not entity or entity == character or not entity.Parent or not utility.Entity.IsAlive(entity) or (ui.is_bot and ui.is_bot(entity)) then
 					clear_hud()
 					return
@@ -839,14 +829,6 @@ utility.wrapper("combat/aura", function()
 		end,
 	})
 
-	aura:create_mini_toggle({
-		name = "Anti Bot",
-		default = true,
-		callback = function(value)
-			anti_bot = value
-		end,
-	})
-
 	aura:create_dropdown({
 		name = "Target Mode",
 		items = { "Angle", "Closest", "Lowest" },
@@ -966,7 +948,6 @@ utility.wrapper("combat/trigger_bot", function()
 	local distance = 14
 	local delay = 0.26
 	local team_check = false
-	local anti_bot = true
 	local fov = 120
 	local target_mode = "Angle"
 	local next_search = 0
@@ -986,8 +967,8 @@ utility.wrapper("combat/trigger_bot", function()
 				local now = os.clock()
 				if now < next_search then return end
 				next_search = now + 0.05
-				local entity = utility.Entity.Get.Distance(distance, target_mode, anti_bot, team_check, true, fov)
-				if not entity then return end
+				local entity = utility.Entity.Get.Distance(distance, target_mode, false, team_check, true, fov)
+				if not entity or (ui.is_bot and ui.is_bot(entity)) then return end
 				local target = mouse.Target
 				if not target or not target:IsDescendantOf(entity) then return end
 				if now < next_swing then return end
@@ -1004,14 +985,6 @@ utility.wrapper("combat/trigger_bot", function()
 		default = false,
 		callback = function(value)
 			team_check = value
-		end,
-	})
-
-	trigger_bot:create_mini_toggle({
-		name = "Anti Bot",
-		default = true,
-		callback = function(value)
-			anti_bot = value
 		end,
 	})
 
@@ -1119,7 +1092,9 @@ end)
 utility.wrapper("world/stealer", function()
 	local next_click = 0
 	local next_delay = 0.02
+	local next_crate = 0
 	local path = { "2", "1", "3", "2", "4", "1" }
+	local inv_ns, set_observed, get_item, chest_display
 
 	local function get_container(chest_app)
 		local node = chest_app
@@ -1128,6 +1103,37 @@ utility.wrapper("world/stealer", function()
 			if not node then return nil end
 		end
 		return node
+	end
+
+	local function loot_folder(folder_value)
+		local chest = folder_value and folder_value.Value
+		if not chest then return end
+		local items = chest:GetChildren()
+		if #items <= 1 then return end
+		if not inv_ns then
+			local ok, client = pcall(function()
+				return require(game:GetService("ReplicatedStorage").TS.remotes).default.Client
+			end)
+			if ok and client then
+				inv_ns = client:GetNamespace("Inventory")
+				if inv_ns then
+					set_observed = inv_ns:Get("SetObservedChest")
+					get_item = inv_ns:Get("ChestGetItem")
+				end
+			end
+		end
+		if not (set_observed and get_item) then return end
+		pcall(function() set_observed:SendToServer(chest) end)
+		for _, v in ipairs(items) do
+			if v:IsA("Accessory") then
+				task.spawn(function()
+					pcall(function()
+						get_item:CallServer(chest, v)
+					end)
+				end)
+			end
+		end
+		pcall(function() set_observed:SendToServer(nil) end)
 	end
 
 	local stealer = sections.World:create_toggle({
@@ -1140,6 +1146,16 @@ utility.wrapper("world/stealer", function()
 			utility.Misc.Events.Add("Stepped", "Stealer", nil, function()
 				if not utility.Entity.IsAlive(local_player) then return end
 				local now = os.clock()
+				if now >= next_crate then
+					next_crate = now + math.max(next_delay, 0.2)
+					chest_display = chest_display or bedwars.GetController("ChestItemDisplayController")
+					if chest_display and chest_display.getTeamCrate then
+						local ok, crate = pcall(function() return chest_display:getTeamCrate() end)
+						if ok and crate then
+							loot_folder(crate:FindFirstChild("ChestFolderValue"))
+						end
+					end
+				end
 				if now < next_click then return end
 				local chest_app = local_player.PlayerGui:FindFirstChild("ChestApp")
 				if not chest_app then return end
@@ -1250,7 +1266,6 @@ end)
 utility.wrapper("world/scaffold", function()
 	local delay = 0.03
 	local expand = 1
-	local block_mode = "Silent"
 	local nextPlace = 0
 	local lastPos = Vector3.zero
 	local placeCtrl, engine, store, itemMeta, clientStore
@@ -1304,9 +1319,6 @@ utility.wrapper("world/scaffold", function()
 		local hand = inv and inv.hand
 		if hand and isBlockType(hand.itemType) then
 			return hand
-		end
-		if block_mode == "Manual" then
-			return nil
 		end
 		local items = inv and inv.items
 		if not items then return nil end
@@ -1378,13 +1390,6 @@ utility.wrapper("world/scaffold", function()
 				local item = getBlockItem()
 				if not item or not item.itemType then return end
 
-				if block_mode == "Switch" then
-					local invCtrl = bedwars.GetController("InventoryController")
-					if invCtrl and invCtrl.setHandItem then
-						pcall(function() invCtrl:setHandItem(item) end)
-					end
-				end
-
 				nextPlace = now + delay
 
 				local move = Vector3.new(hum.MoveDirection.X, 0, hum.MoveDirection.Z)
@@ -1413,13 +1418,6 @@ utility.wrapper("world/scaffold", function()
 				end
 			end)
 		end,
-	})
-
-	scaffold:create_dropdown({
-		name = "Mode",
-		items = { "Manual", "Switch", "Silent" },
-		default = "Silent",
-		callback = function(v) block_mode = v end,
 	})
 
 	scaffold:create_slider({

@@ -1838,6 +1838,103 @@ utility.wrapper("world/server", function()
 	})
 end)
 
+utility.wrapper("entity/debugger", function()
+	local logs = {}
+	local start_time = 0
+	local air_start = nil
+	local last_jump = nil
+	local next_sample = 0
+	local next_flush = 0
+	local last_state = nil
+
+	local function flush_file()
+		if type(writefile) ~= "function" then return end
+		if type(makefolder) == "function" then
+			if type(isfolder) ~= "function" or not isfolder("catgirl") then
+				pcall(makefolder, "catgirl")
+			end
+		end
+		pcall(writefile, "catgirl/analysis.txt", table.concat(logs, "\n"))
+	end
+
+	sections.Entity:create_toggle({
+		name = "Debugger",
+		callback = function(enabled)
+			if not enabled then
+				utility.Misc.Events.Remove("Heartbeat", "EntityDebugger")
+				if #logs > 0 then
+					logs[#logs + 1] = string.format("[%.2fs] --- DEBUGGER STOPPED (%d samples) ---", os.clock() - start_time, #logs)
+					flush_file()
+				end
+				return
+			end
+			table.clear(logs)
+			start_time = os.clock()
+			air_start = nil
+			last_jump = nil
+			next_sample = 0
+			next_flush = 0
+			last_state = nil
+			logs[#logs + 1] = "=== Catgirl Client Movement Analysis ==="
+			logs[#logs + 1] = string.format("PlaceId: %s | Gravity: %.2f", tostring(game.PlaceId), workspace.Gravity)
+			logs[#logs + 1] = "t | Pos(X,Y,Z) | Vel(X,Y,Z) | HSpeed | MoveDir | Floor | State | AirTime | LastJump | WS | JP/JH | CFrame"
+			flush_file()
+
+			utility.Misc.Events.Add("Heartbeat", "EntityDebugger", nil, function()
+				local now = os.clock()
+				if now < next_sample then return end
+				next_sample = now + 0.1
+
+				local char, hum, hrp = utility.Entity.Get.Character()
+				if not (char and hum and hrp) then return end
+
+				local t = now - start_time
+				local pos = hrp.Position
+				local vel = hrp.AssemblyLinearVelocity
+				local hspeed = Vector3.new(vel.X, 0, vel.Z).Magnitude
+				local move = hum.MoveDirection
+				local floor = hum.FloorMaterial
+				local state = hum:GetState()
+
+				if state == Enum.HumanoidStateType.Jumping and last_state ~= Enum.HumanoidStateType.Jumping then
+					last_jump = t
+				end
+				last_state = state
+
+				if floor == Enum.Material.Air then
+					air_start = air_start or now
+				else
+					air_start = nil
+				end
+				local air_time = air_start and (now - air_start) or 0
+				local jump_str = last_jump and string.format("%.2fs", last_jump) or "none"
+				local jp_str = hum.UseJumpPower and string.format("JP=%.1f", hum.JumpPower) or string.format("JH=%.1f", hum.JumpHeight)
+
+				logs[#logs + 1] = string.format(
+					"[%.2fs] Pos(%.2f, %.2f, %.2f) | Vel(%.2f, %.2f, %.2f) | HSpd=%.2f | Move(%.2f, %.2f) | Floor=%s | State=%s | Air=%.2fs | LastJump=%s | WS=%.1f | %s | CF(%s)",
+					t,
+					pos.X, pos.Y, pos.Z,
+					vel.X, vel.Y, vel.Z,
+					hspeed,
+					move.X, move.Z,
+					floor.Name,
+					state.Name,
+					air_time,
+					jump_str,
+					hum.WalkSpeed,
+					jp_str,
+					tostring(hrp.CFrame)
+				)
+
+				if now >= next_flush then
+					next_flush = now + 2
+					flush_file()
+				end
+			end)
+		end,
+	})
+end)
+
 ui:notify("info", "Catgirl", "Loaded", "Press RightShift to toggle", 4)
 
 return ui, sections
